@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --color-navy: #172554;
+    --color-brand: #2563EB;
+    --color-ink: #17233D;
+    --color-muted: #64748B;
+    --color-line: #E2E8F0;
+    --color-surface: #F5F7FB;
+    --color-soft: #EFF6FF;
+    --color-success: #16734C;
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@layer base {
+    body {
+        @apply bg-surface text-ink antialiased;
+    }
+}

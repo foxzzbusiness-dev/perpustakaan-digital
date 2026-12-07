@@ -1,0 +1,9 @@
+<x-auth-shell nama="Admin"
+    judul="Masuk ke Ruang Admin"
+    sub="Masuk untuk mengelola koleksi, anggota, dan laporan perpustakaan."
+    badge="Ruang kelola admin"
+    headline="Kelola koleksi,<br>layani pembaca."
+    deskripsi="Atur buku, eksemplar, anggota, dan pantau aktivitas membaca dari satu tempat."
+    :aksi="route('admin.login.store')"
+    bukan="Bukan admin?"
+    :koleksi="$koleksi" />

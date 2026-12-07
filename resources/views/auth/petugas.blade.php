@@ -1,0 +1,9 @@
+<x-auth-shell nama="Petugas"
+    judul="Masuk ke Ruang Petugas"
+    sub="Masuk untuk membantu anggota dan menjaga koleksi tetap tertata."
+    badge="Ruang layanan petugas"
+    headline="Layani pembaca,<br>lebih teratur."
+    deskripsi="Periksa koleksi, eksemplar, dan profil anggota dari satu tempat."
+    :aksi="route('petugas.login.store')"
+    bukan="Bukan petugas?"
+    :koleksi="$koleksi" />
