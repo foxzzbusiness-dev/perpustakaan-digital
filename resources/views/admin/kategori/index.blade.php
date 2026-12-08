@@ -48,13 +48,13 @@
                             <td class="text-muted" style="padding: 0 16px;">{{ number_format($c->books_count, 0, ',', '.') }} buku</td>
                             <td style="padding: 0 16px;">
                                 <div class="flex items-center" style="gap: 14px;">
-                                    <a href="{{ route('admin.kategori.edit', $c) }}" title="Edit" class="text-brand hover:text-blue-800">
+                                    <a href="{{ route('admin.kategori.edit', $c) }}" title="Edit" class="cursor-pointer text-brand hover:text-blue-800">
                                         <x-lucide-pencil class="size-5" />
                                     </a>
                                     <form method="POST" action="{{ route('admin.kategori.destroy', $c) }}"
                                           onsubmit="return confirm('Hapus kategori &quot;{{ addslashes($c->nama_kategori) }}&quot;?')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" title="Hapus" class="flex text-red-600 hover:text-red-800">
+                                        <button type="submit" title="Hapus" class="flex cursor-pointer text-red-600 hover:text-red-800">
                                             <x-lucide-trash-2 class="size-5" />
                                         </button>
                                     </form>

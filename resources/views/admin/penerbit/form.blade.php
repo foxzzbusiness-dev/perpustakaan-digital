@@ -20,7 +20,6 @@
         <x-button variant="secondary" :href="route('admin.penerbit.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke penerbit
         </x-button>
-        <x-button type="submit" form="penerbit-form">Simpan penerbit</x-button>
     </div>
 
     @if ($errors->any())
@@ -32,7 +31,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
-            <form id="penerbit-form" method="POST"
+            <form id="penerbit-form" method="POST" novalidate
                   action="{{ $edit ? route('admin.penerbit.update', $publisher) : route('admin.penerbit.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif

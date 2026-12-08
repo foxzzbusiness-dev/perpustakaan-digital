@@ -23,4 +23,10 @@
     body {
         @apply bg-surface text-ink antialiased;
     }
+
+    button:not(:disabled),
+    [role="button"],
+    select {
+        cursor: pointer;
+    }
 }

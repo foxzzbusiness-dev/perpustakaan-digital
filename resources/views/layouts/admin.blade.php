@@ -10,8 +10,6 @@
 
 <body>
     @php
-        $petugas = false;
-
         $menu = [
             ['Dashboard', 'admin.dashboard', 'layout-grid'],
             ['Data Buku', 'admin.buku.index', 'book-open'],
@@ -92,14 +90,50 @@
                 </nav>
             </div>
 
-            <div class="flex items-center gap-3 text-xs text-muted">
+            <div class="flex items-center gap-4 text-xs text-muted">
                 <span class="hidden sm:inline">Perpustakaan Digital</span>
                 <x-badge variant="info">Admin</x-badge>
-                <x-lucide-circle-user-round class="size-6 text-ink" />
+
+                <details class="relative">
+                    <summary
+                        class="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-ink [&::-webkit-details-marker]:hidden">
+                        <x-lucide-circle-user-round class="size-6" />
+                        <span class="hidden max-w-32 truncate sm:inline">{{ auth()->user()->nama_lengkap }}</span>
+                        <x-lucide-chevron-down class="size-4 text-muted" />
+                    </summary>
+
+                    <div class="absolute right-0 z-50 mt-3 w-60 rounded-xl border border-line bg-white p-2 shadow-lg">
+                        <div class="border-b border-line px-3 py-2">
+                            <p class="truncate text-xs font-semibold text-ink">{{ auth()->user()->nama_lengkap }}</p>
+                            <p class="truncate text-[11px] text-muted">{{ auth()->user()->email }}</p>
+                            <p class="mt-1 text-[11px] font-medium text-brand">Admin</p>
+                        </div>
+
+                        <a href="{{ route('admin.profil.show') }}"
+                            class="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink hover:bg-surface">
+                            <x-lucide-circle-user-round class="size-4 text-muted" /> Profil saya
+                        </a>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit"
+                                class="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink hover:bg-surface">
+                                <x-lucide-log-out class="size-4 text-muted" /> Keluar
+                            </button>
+                        </form>
+                    </div>
+                </details>
             </div>
         </header>
 
         <main class="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+            @if (session('success'))
+                <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+            @endif
+
             @yield('content')
         </main>
     </div>
@@ -113,6 +147,11 @@
         };
         document.getElementById('menu-btn').addEventListener('click', () => toggle(true));
         overlay.addEventListener('click', () => toggle(false));
+        document.addEventListener('click', (e) => {
+            document.querySelectorAll('details[open]').forEach((d) => {
+                if (!d.contains(e.target)) d.removeAttribute('open');
+            });
+        });
     </script>
 </body>
 

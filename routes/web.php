@@ -29,6 +29,8 @@ use App\Http\Controllers\Petugas\BukuController as PetugasBukuController;
 use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
 use App\Http\Controllers\Petugas\EksemplarController as PetugasEksemplarController;
 use App\Http\Controllers\Petugas\PelayananController as PetugasPelayananController;
+use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
+use App\Http\Controllers\Petugas\ProfilController as PetugasProfilController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
@@ -102,6 +104,11 @@ Route::prefix('petugas')->name('petugas.')->middleware(['auth', 'role:petugas'])
     Route::post('/pelayanan/{borrowing}/kembali', [PetugasPelayananController::class, 'proses'])->name('pelayanan.proses');
     Route::post('/pelayanan/{borrowing}/perpanjang', [PetugasPelayananController::class, 'perpanjang'])->name('pelayanan.perpanjang');
     Route::post('/pelayanan/{borrowing}/bayar', [PetugasPelayananController::class, 'bayar'])->name('pelayanan.bayar');
+
+    // Profil
+    Route::get('/profil', [PetugasProfilController::class, 'show'])->name('profil.show');
+    Route::put('/profil', [PetugasProfilController::class, 'update'])->name('profil.update');
+    Route::put('/profil/password', [PetugasProfilController::class, 'password'])->name('profil.password');
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
@@ -193,4 +200,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/ekspor', [LaporanController::class, 'export'])->name('laporan.export');
     Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+
+    // Profil
+    Route::get('/profil', [AdminProfilController::class, 'show'])->name('profil.show');
+    Route::put('/profil', [AdminProfilController::class, 'update'])->name('profil.update');
+    Route::put('/profil/password', [AdminProfilController::class, 'password'])->name('profil.password');
 });

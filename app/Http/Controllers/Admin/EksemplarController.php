@@ -43,17 +43,31 @@ class EksemplarController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'book_id'      => ['required', 'exists:books,id'],
+            'book_id' => [
+                'required',
+                Rule::exists('books', 'id')->whereNull('deleted_at'),
+            ],
             'bookshelf_id' => ['required', 'exists:bookshelves,id'],
             'kondisi'      => ['required', Rule::in($this->enumOptions('kondisi', ['bagus', 'rusak']))],
             'status'       => ['required', Rule::in($this->enumOptions('status', ['tersedia', 'dipinjam']))],
             'jumlah'       => ['required', 'integer', 'min:1', 'max:100'],
         ], [
-            'book_id.required'      => 'Pilih buku terlebih dahulu.',
-            'bookshelf_id.required' => 'Pilih rak buku.',
-            'jumlah.required'       => 'Jumlah eksemplar wajib diisi.',
-            'jumlah.min'            => 'Jumlah minimal 1.',
-            'jumlah.max'            => 'Jumlah maksimal 100 eksemplar sekali tambah.',
+            'book_id.required' => 'Buku belum dipilih.',
+            'book_id.exists'   => 'Buku yang dipilih tidak valid atau sudah diarsipkan.',
+
+            'bookshelf_id.required' => 'Rak buku belum dipilih.',
+            'bookshelf_id.exists'   => 'Rak buku yang dipilih tidak valid.',
+
+            'kondisi.required' => 'Kondisi eksemplar belum dipilih.',
+            'kondisi.in'       => 'Kondisi yang dipilih tidak valid.',
+
+            'status.required' => 'Status eksemplar belum dipilih.',
+            'status.in'       => 'Status yang dipilih tidak valid.',
+
+            'jumlah.required' => 'Jumlah eksemplar belum diisi.',
+            'jumlah.integer'  => 'Jumlah eksemplar harus berupa angka bulat.',
+            'jumlah.min'      => 'Jumlah eksemplar minimal 1.',
+            'jumlah.max'      => 'Jumlah eksemplar maksimal 100 sekali tambah.',
         ]);
 
         // Ambil data buku yang dipilih.

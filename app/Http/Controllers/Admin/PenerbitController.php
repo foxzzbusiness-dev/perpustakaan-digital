@@ -15,8 +15,8 @@ class PenerbitController extends Controller
         $arsip = $request->status === 'arsip' && Gate::allows('admin');
 
         $publishers = Publisher::withCount('books')
-            ->when($arsip, fn ($q) => $q->onlyTrashed())
-            ->when($request->q, fn ($q, $kata) => $q->where('nama_penerbit', 'like', "%{$kata}%"))
+            ->when($arsip, fn($q) => $q->onlyTrashed())
+            ->when($request->q, fn($q, $kata) => $q->where('nama_penerbit', 'like', "%{$kata}%"))
             ->orderBy('nama_penerbit')
             ->paginate(6)
             ->withQueryString();
@@ -76,13 +76,22 @@ class PenerbitController extends Controller
 
     private function validated(Request $request, ?Publisher $publisher = null): array
     {
+        // Rapikan spasi: hapus spasi di awal/akhir dan ubah spasi ganda jadi satu
+        $request->merge([
+            'nama_penerbit' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_penerbit'))),
+        ]);
+
         return $request->validate([
             'nama_penerbit' => [
-                'required', 'string', 'max:150',
+                'required',
+                'string',
+                'max:150',
                 Rule::unique('publishers', 'nama_penerbit')->ignore($publisher?->id),
             ],
         ], [
-            'nama_penerbit.required' => 'Nama penerbit wajib diisi.',
+            'nama_penerbit.required' => 'Nama penerbit belum diisi.',
+            'nama_penerbit.string'   => 'Nama penerbit harus berupa teks.',
+            'nama_penerbit.max'      => 'Nama penerbit maksimal 150 karakter.',
             'nama_penerbit.unique'   => 'Nama penerbit ini sudah ada (mungkin berada di arsip).',
         ]);
     }

@@ -18,9 +18,9 @@ class AnggotaController extends Controller
             ->when($request->q, function ($query, $kata) {
                 $query->where(function ($w) use ($kata) {
                     $w->where('nomor_kartu_anggota', 'like', "%{$kata}%")
-                      ->orWhereHas('user', fn ($u) => $u
-                          ->where('nama_lengkap', 'like', "%{$kata}%")
-                          ->orWhere('email', 'like', "%{$kata}%"));
+                        ->orWhereHas('user', fn($u) => $u
+                            ->where('nama_lengkap', 'like', "%{$kata}%")
+                            ->orWhere('email', 'like', "%{$kata}%"));
                 });
             })
             ->orderByDesc('id')
@@ -40,12 +40,19 @@ class AnggotaController extends Controller
 
     public function store(Request $request)
     {
+        $this->bersihkan($request);
         $data = $request->validate([
             'nama_lengkap'        => ['required', 'string', 'max:150'],
             'email'               => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
             'password'            => ['required', 'string', 'min:8'],
-            'nomor_kartu_anggota' => ['required', 'string', 'max:30', Rule::unique('members', 'nomor_kartu_anggota')],
-            'no_telepon'          => ['nullable', 'string', 'max:20'],
+            'nomor_kartu_anggota' => [
+                'required',
+                'string',
+                'max:30',
+                'regex:/^[A-Z0-9\-]+$/',
+                Rule::unique('members', 'nomor_kartu_anggota'),
+            ],
+            'no_telepon'          => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]+$/'],
             'alamat'              => ['nullable', 'string', 'max:500'],
             'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
         ], $this->pesan());
@@ -80,10 +87,11 @@ class AnggotaController extends Controller
 
     public function update(Request $request, Member $member)
     {
+        $this->bersihkan($request);
         $data = $request->validate([
             'nama_lengkap'        => ['required', 'string', 'max:150'],
             'email'               => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($member->user_id)],
-            'no_telepon'          => ['nullable', 'string', 'max:20'],
+            'no_telepon'          => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]+$/'],
             'alamat'              => ['nullable', 'string', 'max:500'],
             'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
         ], $this->pesan());
@@ -111,5 +119,18 @@ class AnggotaController extends Controller
             'nomor_kartu_anggota.required' => 'Nomor kartu wajib diisi.',
             'nomor_kartu_anggota.unique'   => 'Nomor kartu ini sudah dipakai anggota lain.',
         ];
+    }
+
+    private function bersihkan(Request $request): void
+    {
+        $rapi = fn($v) => preg_replace('/\s+/u', ' ', trim((string) $v));
+
+        $request->merge([
+            'nomor_kartu_anggota' => strtoupper(preg_replace('/\s+/u', '', (string) $request->input('nomor_kartu_anggota'))),
+            'no_telepon'          => $rapi($request->input('no_telepon')),
+            'alamat'              => $rapi($request->input('alamat')),
+            'nama_lengkap'        => $rapi($request->input('nama_lengkap')),
+            'email'               => strtolower(trim((string) $request->input('email'))),
+        ]);
     }
 }

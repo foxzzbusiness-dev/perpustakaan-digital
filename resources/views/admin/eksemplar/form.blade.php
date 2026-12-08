@@ -32,7 +32,6 @@
         <x-button variant="secondary" :href="route('admin.eksemplar.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke eksemplar
         </x-button>
-        <x-button type="submit" form="eksemplar-form">Simpan eksemplar</x-button>
     </div>
 
     @if ($errors->any())
@@ -44,7 +43,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="lg:col-span-2">
-            <form id="eksemplar-form" method="POST"
+            <form id="eksemplar-form" method="POST" novalidate
                 action="{{ $edit ? route('admin.eksemplar.update', $copy) : route('admin.eksemplar.store') }}">
                 @csrf
                 @if ($edit)

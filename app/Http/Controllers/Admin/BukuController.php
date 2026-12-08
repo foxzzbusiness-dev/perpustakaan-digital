@@ -155,25 +155,83 @@ class BukuController extends Controller
     private function validated(Request $request, ?Book $book = null): array
     {
         $v = $request->validate([
-            'judul'          => ['required', 'string', 'max:200'],
-            'isbn'           => ['required', 'string', 'max:20', Rule::unique('books', 'isbn')->ignore($book?->id)],
+            'judul' => ['required', 'string', 'max:200'],
+            'isbn'  => [
+                'required',
+                'string',
+                'max:20',
+                'regex:/^[0-9Xx\-\s]+$/',
+                function ($attribute, $value, $fail) {
+                    $digits = preg_replace('/[\s\-]/', '', $value);
+
+                    // ISBN-13: 13 angka. ISBN-10: 9 angka + angka/X
+                    if (! preg_match('/^(\d{13}|\d{9}[\dXx])$/', $digits)) {
+                        $fail('ISBN harus terdiri dari 10 atau 13 digit.');
+                    }
+                },
+                Rule::unique('books', 'isbn')->ignore($book?->id),
+            ],
             'deskripsi'      => ['nullable', 'string'],
             'tahun_terbit'   => ['required', 'integer', 'between:1900,' . (now()->year + 1)],
             'edisi'          => ['nullable', 'string', 'max:50'],
             'bahasa'         => ['required', 'string', 'max:50'],
             'jumlah_halaman' => ['required', 'integer', 'min:1'],
             'harga'          => ['required', 'numeric', 'min:0'],
-            'publisher_id'   => ['required', 'exists:publishers,id'],
+            'publisher_id'   => [
+                'required',
+                Rule::exists('publishers', 'id')->whereNull('deleted_at'),
+            ],
             'kategori'       => ['required', 'array', 'min:1'],
             'kategori.*'     => ['exists:categories,id'],
             'penulis'        => ['nullable', 'array'],
-            'penulis.*'      => ['exists:authors,id'],
+            'penulis.*'      => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
             'cover'          => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
-            'isbn.unique'       => 'ISBN ini sudah dipakai buku lain.',
+            'judul.required' => 'Judul buku belum diisi.',
+            'judul.string'   => 'Judul buku harus berupa teks.',
+            'judul.max'      => 'Judul buku maksimal 200 karakter.',
+
+            'isbn.required' => 'ISBN belum diisi.',
+            'isbn.string'   => 'ISBN harus berupa teks.',
+            'isbn.max'      => 'ISBN maksimal 20 karakter.',
+            'isbn.regex'    => 'ISBN hanya boleh berisi angka dan tanda hubung (-).',
+            'isbn.unique'   => 'ISBN ini sudah dipakai buku lain (termasuk buku yang diarsipkan).',
+
+            'deskripsi.string' => 'Deskripsi harus berupa teks.',
+
+            'tahun_terbit.required' => 'Tahun terbit belum diisi.',
+            'tahun_terbit.integer'  => 'Tahun terbit harus berupa angka.',
+            'tahun_terbit.between'  => 'Tahun terbit harus antara 1900 sampai ' . (now()->year + 1) . '.',
+
+            'edisi.string' => 'Edisi harus berupa teks.',
+            'edisi.max'    => 'Edisi maksimal 50 karakter.',
+
+            'bahasa.required' => 'Bahasa belum diisi.',
+            'bahasa.string'   => 'Bahasa harus berupa teks.',
+            'bahasa.max'      => 'Bahasa maksimal 50 karakter.',
+
+            'jumlah_halaman.required' => 'Jumlah halaman belum diisi.',
+            'jumlah_halaman.integer'  => 'Jumlah halaman harus berupa angka bulat.',
+            'jumlah_halaman.min'      => 'Jumlah halaman minimal 1.',
+
+            'harga.required' => 'Harga belum diisi.',
+            'harga.numeric'  => 'Harga harus berupa angka.',
+            'harga.min'      => 'Harga tidak boleh negatif.',
+
+            'publisher_id.required' => 'Penerbit belum dipilih.',
+            'publisher_id.exists'   => 'Penerbit yang dipilih tidak valid atau sudah dihapus.',
+
             'kategori.required' => 'Pilih minimal satu kategori.',
-            'cover.max'         => 'Ukuran cover maksimal 2 MB.',
-            'cover.image'       => 'File cover harus berupa gambar JPG atau PNG.',
+            'kategori.array'    => 'Format kategori tidak valid.',
+            'kategori.min'      => 'Pilih minimal satu kategori.',
+            'kategori.*.exists' => 'Kategori yang dipilih tidak valid.',
+
+            'penulis.array'    => 'Format penulis tidak valid.',
+            'penulis.*.exists' => 'Penulis yang dipilih tidak valid atau sudah dihapus.',
+
+            'cover.image' => 'File cover harus berupa gambar JPG atau PNG.',
+            'cover.mimes' => 'Cover harus berformat JPG, JPEG, atau PNG.',
+            'cover.max'   => 'Ukuran cover maksimal 2 MB.',
         ]);
 
         return [

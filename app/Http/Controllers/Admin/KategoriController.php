@@ -13,7 +13,7 @@ class KategoriController extends Controller
     public function index(Request $request)
     {
         $categories = Category::withCount('books')
-            ->when($request->q, fn ($query, $q) => $query->where('nama_kategori', 'like', "%{$q}%"))
+            ->when($request->q, fn($query, $q) => $query->where('nama_kategori', 'like', "%{$q}%"))
             ->orderBy('nama_kategori')
             ->paginate(6)
             ->withQueryString();
@@ -73,13 +73,22 @@ class KategoriController extends Controller
 
     private function validated(Request $request, ?Category $category = null): array
     {
+        // Rapikan spasi: hapus spasi di awal/akhir dan ubah spasi ganda jadi satu
+        $request->merge([
+            'nama_kategori' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_kategori'))),
+        ]);
+
         return $request->validate([
             'nama_kategori' => [
-                'required', 'string', 'max:100',
+                'required',
+                'string',
+                'max:100',
                 Rule::unique('categories', 'nama_kategori')->ignore($category?->id),
             ],
         ], [
-            'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'nama_kategori.required' => 'Nama kategori belum diisi.',
+            'nama_kategori.string'   => 'Nama kategori harus berupa teks.',
+            'nama_kategori.max'      => 'Nama kategori maksimal 100 karakter.',
             'nama_kategori.unique'   => 'Nama kategori ini sudah ada.',
         ]);
     }

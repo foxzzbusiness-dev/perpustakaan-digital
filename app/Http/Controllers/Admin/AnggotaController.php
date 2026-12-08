@@ -19,15 +19,17 @@ class AnggotaController extends Controller
         $filter = ($request->status === 'arsip' && ! Gate::allows('admin')) ? null : $request->status;
 
         $members = Member::with('user')
-            ->when($filter === 'arsip', fn ($q) => $q->onlyTrashed())
-            ->when(in_array($filter, ['active', 'inactive']),
-                fn ($q) => $q->whereHas('user', fn ($u) => $u->where('status', $filter)))
+            ->when($filter === 'arsip', fn($q) => $q->onlyTrashed())
+            ->when(
+                in_array($filter, ['active', 'inactive']),
+                fn($q) => $q->whereHas('user', fn($u) => $u->where('status', $filter))
+            )
             ->when($request->q, function ($query, $kata) {
                 $query->where(function ($w) use ($kata) {
                     $w->where('nomor_kartu_anggota', 'like', "%{$kata}%")
-                      ->orWhereHas('user', fn ($u) => $u
-                          ->where('nama_lengkap', 'like', "%{$kata}%")
-                          ->orWhere('email', 'like', "%{$kata}%"));
+                        ->orWhereHas('user', fn($u) => $u
+                            ->where('nama_lengkap', 'like', "%{$kata}%")
+                            ->orWhere('email', 'like', "%{$kata}%"));
                 });
             })
             ->orderByDesc('id')
@@ -48,18 +50,25 @@ class AnggotaController extends Controller
         return view('admin.anggota.form', [
             'member'     => new Member(),
             'users'      => User::where('role_id', $this->roleAnggota())
-                                ->whereNotIn('id', $dipakai)
-                                ->orderBy('nama_lengkap')->get(),
+                ->whereNotIn('id', $dipakai)
+                ->orderBy('nama_lengkap')->get(),
             'saranKartu' => 'AGT' . str_pad((Member::withTrashed()->max('id') ?? 0) + 1, 3, '0', STR_PAD_LEFT),
         ]);
     }
 
     public function store(Request $request)
     {
+        $this->bersihkan($request);
         $baru = ! $request->filled('user_id');
 
         $rules = $this->memberRules() + [
-            'user_id' => ['nullable', 'exists:users,id', Rule::unique('members', 'user_id')],
+            'user_id' => [
+                'nullable',
+                Rule::exists('users', 'id')
+                    ->where('role_id', $this->roleAnggota())
+                    ->whereNull('deleted_at'),
+                Rule::unique('members', 'user_id'),
+            ],
         ];
 
         if ($baru) {
@@ -114,6 +123,7 @@ class AnggotaController extends Controller
 
     public function update(Request $request, Member $member)
     {
+        $this->bersihkan($request);
         $user = $member->user;
 
         $data = $request->validate($this->memberRules($member) + [
@@ -168,9 +178,14 @@ class AnggotaController extends Controller
     private function memberRules(?Member $member = null): array
     {
         return [
-            'nomor_kartu_anggota' => ['required', 'string', 'max:30',
-                Rule::unique('members', 'nomor_kartu_anggota')->ignore($member?->id)],
-            'no_telepon'          => ['nullable', 'string', 'max:20'],
+            'nomor_kartu_anggota' => [
+                'required',
+                'string',
+                'max:30',
+                'regex:/^[A-Z0-9\-]+$/',
+                Rule::unique('members', 'nomor_kartu_anggota')->ignore($member?->id),
+            ],
+            'no_telepon'          => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]+$/'],
             'alamat'              => ['nullable', 'string', 'max:500'],
             'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
         ];
@@ -179,15 +194,55 @@ class AnggotaController extends Controller
     private function messages(): array
     {
         return [
-            'user_id.unique'                 => 'Akun ini sudah punya profil anggota.',
-            'nama_lengkap.required'          => 'Nama lengkap wajib diisi.',
-            'email.required'                 => 'Email wajib diisi.',
-            'email.unique'                   => 'Email ini sudah dipakai akun lain.',
-            'password.required'              => 'Password akun baru wajib diisi.',
-            'password.min'                   => 'Password minimal 8 karakter.',
-            'nomor_kartu_anggota.required'   => 'Nomor kartu anggota wajib diisi.',
-            'nomor_kartu_anggota.unique'     => 'Nomor kartu ini sudah dipakai anggota lain.',
-            'maksimal_peminjaman.required'   => 'Maksimal peminjaman wajib diisi.',
+            'user_id.exists' => 'Akun yang dipilih tidak valid, sudah diarsipkan, atau bukan akun anggota.',
+            'user_id.unique' => 'Akun ini sudah punya profil anggota (mungkin berada di arsip).',
+
+            'nama_lengkap.required' => 'Nama lengkap belum diisi.',
+            'nama_lengkap.string'   => 'Nama lengkap harus berupa teks.',
+            'nama_lengkap.max'      => 'Nama lengkap maksimal 150 karakter.',
+
+            'email.required' => 'Email belum diisi.',
+            'email.email'    => 'Format email tidak valid, contoh: nama@email.com.',
+            'email.max'      => 'Email maksimal 150 karakter.',
+            'email.unique'   => 'Email ini sudah dipakai akun lain (mungkin berada di arsip).',
+
+            'password.required' => 'Password akun baru belum diisi.',
+            'password.string'   => 'Password harus berupa teks.',
+            'password.min'      => 'Password minimal 8 karakter.',
+
+            'status.required' => 'Status akun belum dipilih.',
+            'status.in'       => 'Status yang dipilih tidak valid.',
+
+            'nomor_kartu_anggota.required' => 'Nomor kartu anggota belum diisi.',
+            'nomor_kartu_anggota.string'   => 'Nomor kartu anggota harus berupa teks.',
+            'nomor_kartu_anggota.max'      => 'Nomor kartu anggota maksimal 30 karakter.',
+            'nomor_kartu_anggota.regex'    => 'Nomor kartu hanya boleh berisi huruf, angka, dan tanda hubung (-), tanpa spasi.',
+            'nomor_kartu_anggota.unique'   => 'Nomor kartu ini sudah dipakai anggota lain (mungkin berada di arsip).',
+
+            'no_telepon.string' => 'Nomor telepon harus berupa teks.',
+            'no_telepon.max'    => 'Nomor telepon maksimal 20 karakter.',
+            'no_telepon.regex'  => 'Nomor telepon hanya boleh berisi angka, spasi, tanda hubung (-), dan awalan +.',
+
+            'alamat.string' => 'Alamat harus berupa teks.',
+            'alamat.max'    => 'Alamat maksimal 500 karakter.',
+
+            'maksimal_peminjaman.required' => 'Maksimal peminjaman belum diisi.',
+            'maksimal_peminjaman.integer'  => 'Maksimal peminjaman harus berupa angka bulat.',
+            'maksimal_peminjaman.min'      => 'Maksimal peminjaman minimal 1 buku.',
+            'maksimal_peminjaman.max'      => 'Maksimal peminjaman tidak boleh lebih dari 20 buku.',
         ];
+    }
+
+    private function bersihkan(Request $request): void
+    {
+        $rapi = fn($v) => preg_replace('/\s+/u', ' ', trim((string) $v));
+
+        $request->merge([
+            'nomor_kartu_anggota' => strtoupper(preg_replace('/\s+/u', '', (string) $request->input('nomor_kartu_anggota'))),
+            'no_telepon'          => $rapi($request->input('no_telepon')),
+            'alamat'              => $rapi($request->input('alamat')),
+            'nama_lengkap'        => $rapi($request->input('nama_lengkap')),
+            'email'               => strtolower(trim((string) $request->input('email'))),
+        ]);
     }
 }

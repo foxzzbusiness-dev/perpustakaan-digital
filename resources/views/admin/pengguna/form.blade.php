@@ -23,7 +23,6 @@
         <x-button variant="secondary" :href="route('admin.pengguna.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke data pengguna
         </x-button>
-        <x-button type="submit" form="pengguna-form">Simpan pengguna</x-button>
     </div>
 
     @if (session('error'))
@@ -37,7 +36,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="lg:col-span-2">
-            <form id="pengguna-form" method="POST"
+            <form id="pengguna-form" method="POST" novalidate
                   action="{{ $edit ? route('admin.pengguna.update', $user) : route('admin.pengguna.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif

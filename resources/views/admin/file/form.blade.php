@@ -23,7 +23,6 @@
         <x-button variant="secondary" :href="route('admin.file.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke file digital
         </x-button>
-        <x-button type="submit" form="file-form">Simpan file digital</x-button>
     </div>
 
     @if ($errors->any())
@@ -35,7 +34,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="lg:col-span-2">
-            <form id="file-form" method="POST" enctype="multipart/form-data"
+            <form id="file-form" method="POST" enctype="multipart/form-data" novalidate
                 action="{{ $edit ? route('admin.file.update', $file) : route('admin.file.store') }}">
                 @csrf
                 @if ($edit)

@@ -15,8 +15,8 @@ class PenulisController extends Controller
         $arsip = $request->status === 'arsip' && Gate::allows('admin');
 
         $authors = Author::query()
-            ->when($arsip, fn ($q) => $q->onlyTrashed())
-            ->when($request->q, fn ($q, $kata) => $q->where('nama_penulis', 'like', "%{$kata}%"))
+            ->when($arsip, fn($q) => $q->onlyTrashed())
+            ->when($request->q, fn($q, $kata) => $q->where('nama_penulis', 'like', "%{$kata}%"))
             ->orderBy('nama_penulis')
             ->paginate(6)
             ->withQueryString();
@@ -76,13 +76,22 @@ class PenulisController extends Controller
 
     private function validated(Request $request, ?Author $author = null): array
     {
+        // Rapikan spasi: hapus spasi di awal/akhir dan ubah spasi ganda jadi satu
+        $request->merge([
+            'nama_penulis' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_penulis'))),
+        ]);
+
         return $request->validate([
             'nama_penulis' => [
-                'required', 'string', 'max:150',
+                'required',
+                'string',
+                'max:150',
                 Rule::unique('authors', 'nama_penulis')->ignore($author?->id),
             ],
         ], [
-            'nama_penulis.required' => 'Nama penulis wajib diisi.',
+            'nama_penulis.required' => 'Nama penulis belum diisi.',
+            'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
+            'nama_penulis.max'      => 'Nama penulis maksimal 150 karakter.',
             'nama_penulis.unique'   => 'Nama penulis ini sudah ada (mungkin berada di arsip).',
         ]);
     }

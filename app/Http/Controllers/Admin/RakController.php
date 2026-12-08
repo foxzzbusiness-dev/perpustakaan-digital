@@ -16,8 +16,8 @@ class RakController extends Controller
             ->when($request->q, function ($query, $q) {
                 $query->where(function ($w) use ($q) {
                     $w->where('kode_rak', 'like', "%{$q}%")
-                      ->orWhere('nama_rak', 'like', "%{$q}%")
-                      ->orWhere('keterangan', 'like', "%{$q}%");
+                        ->orWhere('nama_rak', 'like', "%{$q}%")
+                        ->orWhere('keterangan', 'like', "%{$q}%");
                 });
             })
             ->orderBy('kode_rak')
@@ -79,17 +79,36 @@ class RakController extends Controller
 
     private function validated(Request $request, ?Bookshelf $shelf = null): array
     {
+        // Rapikan spasi, dan kode rak dibuat huruf besar agar konsisten (mis. "pd-01" -> "PD-01")
+        $request->merge([
+            'kode_rak'   => strtoupper(preg_replace('/\s+/u', '', (string) $request->input('kode_rak'))),
+            'nama_rak'   => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_rak'))),
+            'keterangan' => preg_replace('/\s+/u', ' ', trim((string) $request->input('keterangan'))),
+        ]);
+
         return $request->validate([
             'kode_rak' => [
-                'required', 'string', 'max:30',
+                'required',
+                'string',
+                'max:30',
+                'regex:/^[A-Z0-9\-]+$/',
                 Rule::unique('bookshelves', 'kode_rak')->ignore($shelf?->id),
             ],
             'nama_rak'   => ['required', 'string', 'max:100'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ], [
-            'kode_rak.required' => 'Kode rak wajib diisi.',
+            'kode_rak.required' => 'Kode rak belum diisi.',
+            'kode_rak.string'   => 'Kode rak harus berupa teks.',
+            'kode_rak.max'      => 'Kode rak maksimal 30 karakter.',
+            'kode_rak.regex'    => 'Kode rak hanya boleh berisi huruf, angka, dan tanda hubung (-), tanpa spasi.',
             'kode_rak.unique'   => 'Kode rak ini sudah dipakai rak lain.',
-            'nama_rak.required' => 'Nama rak wajib diisi.',
+
+            'nama_rak.required' => 'Nama rak belum diisi.',
+            'nama_rak.string'   => 'Nama rak harus berupa teks.',
+            'nama_rak.max'      => 'Nama rak maksimal 100 karakter.',
+
+            'keterangan.string' => 'Keterangan harus berupa teks.',
+            'keterangan.max'    => 'Keterangan maksimal 255 karakter.',
         ]);
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class FileDigitalController extends Controller
 {
@@ -116,9 +117,18 @@ class FileDigitalController extends Controller
     private function rules(bool $wajibFile): array
     {
         return [
-            'book_id'   => ['required', 'exists:books,id'],
-            'nama_file' => ['nullable', 'string', 'max:150'],
-            'file'      => [$wajibFile ? 'required' : 'nullable', 'file', 'extensions:pdf,epub', 'max:51200'],
+            'book_id' => [
+                'required',
+                Rule::exists('books', 'id')->whereNull('deleted_at'),
+            ],
+            'nama_file'  => ['nullable', 'string', 'max:150'],
+            'file'       => [
+                $wajibFile ? 'required' : 'nullable',
+                'file',
+                'extensions:pdf,epub',
+                'mimes:pdf,epub',
+                'max:51200',
+            ],
             'daftar_isi' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -126,11 +136,21 @@ class FileDigitalController extends Controller
     private function messages(): array
     {
         return [
-            'book_id.required' => 'Pilih buku terlebih dahulu.',
-            'file.required'    => 'Pilih file PDF atau EPUB untuk diunggah.',
-            'file.extensions'  => 'File harus berformat PDF atau EPUB.',
-            'file.max'         => 'Ukuran file maksimal 50 MB.',
-            'file.uploaded'    => 'File gagal diunggah. Cek batas upload_max_filesize di php.ini.',
+            'book_id.required' => 'Buku belum dipilih.',
+            'book_id.exists'   => 'Buku yang dipilih tidak valid atau sudah diarsipkan.',
+
+            'nama_file.string' => 'Nama file harus berupa teks.',
+            'nama_file.max'    => 'Nama file maksimal 150 karakter.',
+
+            'file.required'   => 'File belum dipilih. Pilih file PDF atau EPUB untuk diunggah.',
+            'file.file'       => 'Yang diunggah harus berupa file.',
+            'file.extensions' => 'File harus berformat PDF atau EPUB.',
+            'file.mimes'      => 'Isi file tidak sesuai, harus berupa PDF atau EPUB.',
+            'file.max'        => 'Ukuran file maksimal 50 MB.',
+            'file.uploaded'   => 'File gagal diunggah. Cek batas upload_max_filesize dan post_max_size di php.ini.',
+
+            'daftar_isi.string' => 'Daftar isi harus berupa teks.',
+            'daftar_isi.max'    => 'Daftar isi maksimal 5000 karakter.',
         ];
     }
 

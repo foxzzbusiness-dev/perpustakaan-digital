@@ -16,7 +16,7 @@
         <p class="mt-2 text-sm text-muted">Anggota memakai email dan password ini untuk masuk sebagai pembaca.</p>
     </div>
 
-    <form method="POST" action="{{ $edit ? route('petugas.anggota.update', $member) : route('petugas.anggota.store') }}"
+    <form method="POST" action="{{ $edit ? route('petugas.anggota.update', $member) : route('petugas.anggota.store') }}" novalidate
           class="max-w-2xl rounded-xl border border-line bg-white p-6">
         @csrf
         @if ($edit) @method('PUT') @endif

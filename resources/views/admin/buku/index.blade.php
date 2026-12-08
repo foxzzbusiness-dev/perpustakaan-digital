@@ -119,17 +119,19 @@
                                     @else
                                         {{-- Edit: admin dan petugas --}}
                                         <a href="{{ Route::has('admin.buku.edit') ? route('admin.buku.edit', $book) : '#' }}"
-                                            title="Edit" class="text-brand hover:text-blue-800">
+                                            title="Edit" class="cursor-pointer text-brand hover:text-blue-800">
                                             <x-lucide-pencil class="size-5" />
                                         </a>
 
                                         {{-- Hapus: khusus admin --}}
                                         @can('admin')
                                             <form method="POST" action="{{ route('admin.buku.destroy', $book) }}"
-                                                onsubmit="return confirm('Hapus buku &quot;{{ addslashes($book->judul) }}&quot;? Jika pernah dipinjam, buku hanya diarsipkan. Jika belum, dihapus permanen beserta eksemplar dan file digitalnya.')"
-                                                @csrf @method('DELETE') <button type="submit" title="Arsipkan"
-                                                class="text-red-600 hover:text-red-800">
-                                                <x-lucide-trash-2 class="size-5" />
+                                                onsubmit="return confirm('Hapus buku &quot;{{ addslashes($book->judul) }}&quot;? Jika pernah dipinjam, buku hanya diarsipkan. Jika belum, dihapus permanen beserta eksemplar dan file digitalnya.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" title="Arsipkan"
+                                                    class="cursor-pointer text-red-600 hover:text-red-800">
+                                                    <x-lucide-trash-2 class="size-5" />
                                                 </button>
                                             </form>
                                         @endcan

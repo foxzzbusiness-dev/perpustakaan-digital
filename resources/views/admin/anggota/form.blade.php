@@ -24,7 +24,6 @@
         <x-button variant="secondary" :href="route('admin.anggota.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke data anggota
         </x-button>
-        <x-button type="submit" form="anggota-form">Simpan anggota</x-button>
     </div>
 
     @if ($errors->any())
@@ -36,7 +35,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="lg:col-span-2">
-            <form id="anggota-form" method="POST"
+            <form id="anggota-form" method="POST" novalidate
                   action="{{ $edit ? route('admin.anggota.update', $member) : route('admin.anggota.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif

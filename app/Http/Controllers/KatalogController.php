@@ -65,4 +65,5 @@ class KatalogController extends Controller
             'copies' => $copies,
         ]);
     }
+    
 }

@@ -57,16 +57,15 @@
                 <p class="mt-1 text-[11px] leading-snug text-white/60">Kelola koleksi, layani pembaca.</p>
             </div>
 
-            <div class="p-3">
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" title="Keluar"
-                        class="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white md:justify-center md:px-0 lg:justify-start lg:px-3">
-                        <x-lucide-log-out class="size-5 shrink-0" />
-                        <span class="md:hidden lg:inline">Keluar</span>
-                    </button>
-                </form>
-            </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" title="Keluar"
+                    class="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white md:justify-center md:px-0 lg:justify-start lg:px-3">
+                    <x-lucide-log-out class="size-5 shrink-0" />
+                    <span class="md:hidden lg:inline">Keluar</span>
+                </button>
+            </form>
+        </div>
     </aside>
 
     <div class="md:pl-16 lg:pl-60">
@@ -83,12 +82,39 @@
                 </nav>
             </div>
 
-            <div class="flex items-center gap-3">
-                <span class="hidden text-xs text-muted sm:inline">{{ auth()->user()->nama_lengkap }}</span>
-                <span
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-soft px-3 py-1.5 text-xs font-semibold text-brand">
-                    <x-lucide-shield-check class="size-4" /> Petugas
-                </span>
+            <div class="flex items-center gap-3 text-xs text-muted">
+                <span class="hidden sm:inline">Petugas Perpustakaan</span>
+                <x-badge variant="info">Petugas</x-badge>
+
+                <details class="relative">
+                    <summary
+                        class="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-ink [&::-webkit-details-marker]:hidden">
+                        <x-lucide-circle-user-round class="size-6" />
+                        <span class="hidden max-w-32 truncate sm:inline">{{ auth()->user()->nama_lengkap }}</span>
+                        <x-lucide-chevron-down class="size-4 text-muted" />
+                    </summary>
+
+                    <div class="absolute right-0 z-50 mt-3 w-60 rounded-xl border border-line bg-white p-2 shadow-lg">
+                        <div class="border-b border-line px-3 py-2">
+                            <p class="truncate text-xs font-semibold text-ink">{{ auth()->user()->nama_lengkap }}</p>
+                            <p class="truncate text-[11px] text-muted">{{ auth()->user()->email }}</p>
+                            <p class="mt-1 text-[11px] font-medium text-brand">Petugas</p>
+                        </div>
+
+                        <a href="{{ route('petugas.profil.show') }}"
+                            class="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink hover:bg-surface">
+                            <x-lucide-circle-user-round class="size-4 text-muted" /> Profil saya
+                        </a>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit"
+                                class="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink hover:bg-surface">
+                                <x-lucide-log-out class="size-4 text-muted" /> Keluar
+                            </button>
+                        </form>
+                    </div>
+                </details>
             </div>
         </header>
 
@@ -113,6 +139,11 @@
         };
         document.getElementById('menu-btn').addEventListener('click', () => toggle(true));
         overlay.addEventListener('click', () => toggle(false));
+        document.addEventListener('click', (e) => {
+            document.querySelectorAll('details[open]').forEach((d) => {
+                if (!d.contains(e.target)) d.removeAttribute('open');
+            });
+        });
     </script>
 </body>
 

@@ -26,7 +26,7 @@
         <p class="mt-1 text-sm text-muted">Lengkapi metadata koleksi. Stok dihitung dari data eksemplar.</p>
     </div>
 
-    <form method="POST" enctype="multipart/form-data"
+    <form method="POST" enctype="multipart/form-data" novalidate
         action="{{ $edit ? route('admin.buku.update', $book) : route('admin.buku.store') }}">
         @csrf
         @if ($edit)
@@ -36,8 +36,7 @@
         <div class="flex flex-wrap gap-3">
             <x-button variant="secondary" :href="route('admin.buku.index')">
                 <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke data buku
-            </x-button>
-            <x-button type="submit">Simpan buku</x-button>
+            </x-button>      
         </div>
 
         @if ($errors->any())

@@ -20,7 +20,6 @@
         <x-button variant="secondary" :href="route('admin.penulis.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke penulis
         </x-button>
-        <x-button type="submit" form="penulis-form">Simpan penulis</x-button>
     </div>
 
     @if ($errors->any())
@@ -32,7 +31,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
-            <form id="penulis-form" method="POST"
+            <form id="penulis-form" method="POST" novalidate
                   action="{{ $edit ? route('admin.penulis.update', $author) : route('admin.penulis.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif

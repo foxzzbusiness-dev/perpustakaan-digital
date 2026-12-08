@@ -15,13 +15,13 @@ class PenggunaController extends Controller
         $status = $request->status;
 
         $users = User::with('role')
-            ->when($status === 'arsip', fn ($q) => $q->onlyTrashed())
-            ->when(in_array($status, ['active', 'inactive']), fn ($q) => $q->where('status', $status))
-            ->when($request->role, fn ($q, $r) => $q->where('role_id', $r))
+            ->when($status === 'arsip', fn($q) => $q->onlyTrashed())
+            ->when(in_array($status, ['active', 'inactive']), fn($q) => $q->where('status', $status))
+            ->when($request->role, fn($q, $r) => $q->where('role_id', $r))
             ->when($request->q, function ($query, $kata) {
                 $query->where(function ($w) use ($kata) {
                     $w->where('nama_lengkap', 'like', "%{$kata}%")
-                      ->orWhere('email', 'like', "%{$kata}%");
+                        ->orWhere('email', 'like', "%{$kata}%");
                 });
             })
             ->orderBy('nama_lengkap')
@@ -46,6 +46,7 @@ class PenggunaController extends Controller
 
     public function store(Request $request)
     {
+        $this->bersihkan($request);
         $data = $request->validate($this->rules(wajibPassword: true), $this->messages());
 
         User::create($data);
@@ -65,6 +66,7 @@ class PenggunaController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $this->bersihkan($request);
         $data = $request->validate($this->rules(wajibPassword: false, user: $user), $this->messages());
 
         $menurunkan = (int) $data['role_id'] !== $this->roleAdmin() || $data['status'] !== 'active';
@@ -123,26 +125,51 @@ class PenggunaController extends Controller
             ->doesntExist();
     }
 
-    private function rules(bool $wajibPassword, ?User $user = null): array
-    {
-        return [
-            'nama_lengkap' => ['required', 'string', 'max:150'],
-            'email'        => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user?->id)],
-            'password'     => [$wajibPassword ? 'required' : 'nullable', 'string', 'min:8'],
-            'role_id'      => ['required', 'exists:roles,id'],
-            'status'       => ['required', Rule::in(['active', 'inactive'])],
-        ];
-    }
+private function rules(bool $wajibPassword, ?User $user = null): array
+{
+    return [
+        'nama_lengkap' => ['required', 'string', 'max:150'],
+        'email'        => [
+            'required',
+            'email',
+            'max:150',
+            Rule::unique('users', 'email')->ignore($user?->id),
+        ],
+        'password'     => [$wajibPassword ? 'required' : 'nullable', 'string', 'min:8'],
+        'role_id'      => ['required', 'exists:roles,id'],
+        'status'       => ['required', Rule::in(['active', 'inactive'])],
+    ];
+}
 
-    private function messages(): array
+private function messages(): array
+{
+    return [
+        'nama_lengkap.required' => 'Nama lengkap belum diisi.',
+        'nama_lengkap.string'   => 'Nama lengkap harus berupa teks.',
+        'nama_lengkap.max'      => 'Nama lengkap maksimal 150 karakter.',
+
+        'email.required' => 'Email belum diisi.',
+        'email.email'    => 'Format email tidak valid, contoh: nama@email.com.',
+        'email.max'      => 'Email maksimal 150 karakter.',
+        'email.unique'   => 'Email ini sudah dipakai akun lain (mungkin berada di arsip).',
+
+        'password.required' => 'Password belum diisi untuk akun baru.',
+        'password.string'   => 'Password harus berupa teks.',
+        'password.min'      => 'Password minimal 8 karakter.',
+
+        'role_id.required' => 'Role pengguna belum dipilih.',
+        'role_id.exists'   => 'Role yang dipilih tidak valid.',
+
+        'status.required' => 'Status akun belum dipilih.',
+        'status.in'       => 'Status yang dipilih tidak valid.',
+    ];
+}
+
+    private function bersihkan(Request $request): void
     {
-        return [
-            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
-            'email.required'        => 'Email wajib diisi.',
-            'email.unique'          => 'Email ini sudah dipakai akun lain (mungkin berada di arsip).',
-            'password.required'     => 'Password wajib diisi untuk akun baru.',
-            'password.min'          => 'Password minimal 8 karakter.',
-            'role_id.required'      => 'Pilih role pengguna.',
-        ];
+        $request->merge([
+            'nama_lengkap' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_lengkap'))),
+            'email'        => strtolower(trim((string) $request->input('email'))),
+        ]);
     }
 }

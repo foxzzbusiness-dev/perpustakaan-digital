@@ -20,7 +20,6 @@
         <x-button variant="secondary" :href="route('admin.kategori.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke kategori
         </x-button>
-        <x-button type="submit" form="kategori-form">Simpan kategori</x-button>
     </div>
 
     @if ($errors->any())
@@ -32,7 +31,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
-            <form id="kategori-form" method="POST"
+            <form id="kategori-form" method="POST" novalidate
                   action="{{ $edit ? route('admin.kategori.update', $category) : route('admin.kategori.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif
@@ -116,7 +115,7 @@
                     <h2 class="text-sm font-semibold text-ink">Hapus kategori</h2>
 
                     <div class="mt-4 flex gap-3 rounded-xl bg-surface p-4 text-[11px] leading-snug text-muted">
-                        <x-lucide-info class="size-5 shrink-0 text-brand" />
+                        <x-lucide-info class=" size-5 shrink-0 text-brand" />
                         <p>
                             Kategori yang masih digunakan buku tidak dapat dihapus.
                             @if ($dipakai > 0)

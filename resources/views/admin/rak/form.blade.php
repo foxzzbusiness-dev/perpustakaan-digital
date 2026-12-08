@@ -21,7 +21,6 @@
         <x-button variant="secondary" :href="route('admin.rak.index')">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke rak buku
         </x-button>
-        <x-button type="submit" form="rak-form">Simpan rak buku</x-button>
     </div>
 
     @if ($errors->any())
@@ -33,7 +32,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
-            <form id="rak-form" method="POST"
+            <form id="rak-form" method="POST" novalidate
                   action="{{ $edit ? route('admin.rak.update', $shelf) : route('admin.rak.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif
