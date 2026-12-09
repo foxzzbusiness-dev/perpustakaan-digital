@@ -17,16 +17,20 @@
             </a>
             <div>
                 <h1 class="text-lg font-bold text-ink">{{ $book->judul }}</h1>
-                <p class="text-[10px] text-muted">{{ $book->authors->pluck('nama_penulis')->join(', ') ?: 'Penulis belum diisi' }} &bull; {{ $file->nama_file }}</p>
+                <p class="text-[10px] text-muted">
+                    {{ $book->authors->pluck('nama_penulis')->join(', ') ?: 'Penulis belum diisi' }} &bull;
+                    {{ $file->nama_file }}</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
             <span class="{{ $btn }} bg-brand text-white">{{ strtoupper($format) }}</span>
             @if ($saudara)
-                <a href="{{ route('anggota.baca', $saudara) }}" class="{{ $btn }} border border-line bg-white text-ink hover:bg-soft">{{ strtoupper($saudara->format) }}</a>
+                <a href="{{ route('anggota.baca', $saudara) }}"
+                    class="{{ $btn }} border border-line bg-white text-ink hover:bg-soft">{{ strtoupper($saudara->format) }}</a>
             @endif
-            <button type="button" id="btn-layar" class="flex size-7 items-center justify-center rounded-lg text-muted hover:bg-soft" title="Layar penuh">
+            <button type="button" id="btn-layar"
+                class="flex size-7 items-center justify-center rounded-lg text-muted hover:bg-soft" title="Layar penuh">
                 <x-lucide-eye class="size-4" />
             </button>
         </div>
@@ -35,26 +39,33 @@
     <div id="pembaca" class="space-y-4 bg-surface">
         {{-- Toolbar --}}
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-2.5">
-            <button type="button" id="btn-toc" class="inline-flex items-center gap-2 text-[11px] font-semibold text-ink lg:pointer-events-none">
+            <button type="button" id="btn-toc"
+                class="inline-flex items-center gap-2 text-[11px] font-semibold text-ink lg:pointer-events-none">
                 <x-lucide-list-filter class="size-4 text-muted" /> Daftar isi
             </button>
 
             <div class="flex items-center gap-2 text-[11px] text-muted">
-                <button type="button" id="btn-prev" class="flex size-7 items-center justify-center rounded-lg hover:bg-soft" title="Sebelumnya">
+                <button type="button" id="btn-prev"
+                    class="flex size-7 items-center justify-center rounded-lg hover:bg-soft" title="Sebelumnya">
                     <x-lucide-chevron-right class="size-4 rotate-180" />
                 </button>
                 <input id="input-hal" type="number" min="1" value="{{ $mulai }}"
-                       class="h-7 w-14 rounded-md border border-line px-2 text-center text-[11px] text-ink focus:border-brand focus:outline-none">
+                    class="h-7 w-14 rounded-md border border-line px-2 text-center text-[11px] text-ink focus:border-brand focus:outline-none">
                 <span>/ <span id="total-hal">{{ $total }}</span></span>
-                <button type="button" id="btn-next" class="flex size-7 items-center justify-center rounded-lg hover:bg-soft" title="Berikutnya">
+                <button type="button" id="btn-next"
+                    class="flex size-7 items-center justify-center rounded-lg hover:bg-soft" title="Berikutnya">
                     <x-lucide-chevron-right class="size-4" />
                 </button>
 
                 <span class="mx-1 h-4 w-px bg-line"></span>
 
-                <button type="button" id="btn-kecil" class="flex size-7 items-center justify-center rounded-lg text-sm font-bold hover:bg-soft" title="Perkecil">&minus;</button>
+                <button type="button" id="btn-kecil"
+                    class="flex size-7 items-center justify-center rounded-lg text-sm font-bold hover:bg-soft"
+                    title="Perkecil">&minus;</button>
                 <span id="zoom" class="w-9 text-center">100%</span>
-                <button type="button" id="btn-besar" class="flex size-7 items-center justify-center rounded-lg text-sm font-bold hover:bg-soft" title="Perbesar">+</button>
+                <button type="button" id="btn-besar"
+                    class="flex size-7 items-center justify-center rounded-lg text-sm font-bold hover:bg-soft"
+                    title="Perbesar">+</button>
             </div>
         </div>
 
@@ -64,7 +75,9 @@
                 <p class="text-[11px] font-semibold text-ink">Daftar isi</p>
                 <ol id="toc" class="mt-3 space-y-0.5 text-[11px]">
                     @forelse ($file->chapters as $c)
-                        <li><button type="button" data-hal="{{ $c->halaman }}" class="toc-item block w-full rounded-md px-2 py-1.5 text-left text-muted hover:bg-soft">{{ $loop->iteration }}. {{ $c->judul }}</button></li>
+                        <li><button type="button" data-hal="{{ $c->halaman }}"
+                                class="toc-item block w-full rounded-md px-2 py-1.5 text-left text-muted hover:bg-soft">{{ $loop->iteration }}.
+                                {{ $c->judul }}</button></li>
                     @empty
                         <li id="toc-kosong" class="px-2 py-1.5 text-muted">Memuat daftar isi...</li>
                     @endforelse
@@ -86,12 +99,19 @@
         <div class="rounded-xl border border-line bg-white p-5">
             <div class="flex items-center justify-between text-[10px] text-muted">
                 <span class="font-medium text-ink">Progres membaca &bull; <span id="persen">0</span>% selesai</span>
-                <span>Halaman <span id="hal-teks">{{ $mulai }}</span> dari <span id="total-teks">{{ $total }}</span></span>
+                <span>Halaman <span id="hal-teks">{{ $mulai }}</span> dari <span
+                        id="total-teks">{{ $total }}</span></span>
             </div>
-            <div class="mt-2 h-1.5 rounded-full bg-soft"><div id="bar" class="h-full rounded-full bg-brand" style="width: 0%"></div></div>
+            <div class="mt-2 h-1.5 rounded-full bg-soft">
+                <div id="bar" class="h-full rounded-full bg-brand" style="width: 0%"></div>
+            </div>
             <div class="mt-4 flex gap-3">
-                <button type="button" id="btn-prev2" class="inline-flex h-8 items-center rounded-xl border border-line bg-white px-4 text-[11px] font-semibold text-ink hover:bg-surface">Halaman sebelumnya</button>
-                <button type="button" id="btn-next2" class="inline-flex h-8 items-center rounded-xl bg-brand px-4 text-[11px] font-semibold text-white hover:bg-blue-700">Halaman berikutnya</button>
+                <button type="button" id="btn-prev2"
+                    class="inline-flex h-8 items-center rounded-xl border border-line bg-white px-4 text-[11px] font-semibold text-ink hover:bg-surface [&.hidden]:hidden">Halaman
+                    sebelumnya</button>
+                <button type="button" id="btn-next2"
+                    class="inline-flex h-8 items-center rounded-xl bg-brand px-4 text-[11px] font-semibold text-white hover:bg-blue-700 [&.hidden]:hidden">Halaman
+                    berikutnya</button>
             </div>
         </div>
     </div>
@@ -128,6 +148,10 @@
             $('persen').textContent = persen;
             $('bar').style.width = persen + '%';
             $('zoom').textContent = Math.round(zoom * 100) + '%';
+            $('btn-next2').classList.toggle('hidden', halaman >= total);
+            $('btn-prev2').classList.toggle('hidden', halaman <= 1);
+            $('btn-next').classList.toggle('opacity-30', halaman >= total);
+            $('btn-next').classList.toggle('pointer-events-none', halaman >= total);
 
             // Tandai bab aktif
             let aktif = null;
@@ -140,7 +164,10 @@
 
         function isiToc(daftar) {
             const ol = $('toc');
-            if (! daftar.length) { ol.innerHTML = '<li class="px-2 py-1.5 text-muted">Buku ini tidak punya daftar isi.</li>'; return; }
+            if (!daftar.length) {
+                ol.innerHTML = '<li class="px-2 py-1.5 text-muted">Buku ini tidak punya daftar isi.</li>';
+                return;
+            }
             ol.innerHTML = '';
             daftar.forEach((b, i) => {
                 const li = document.createElement('li');
@@ -158,14 +185,27 @@
 
         // ---------- simpan progres ----------
         let timer = null;
+
         function kirim(keepalive = false) {
             fetch(URL_PROGRES, {
-                method: 'POST', keepalive,
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
-                body: JSON.stringify({ sesi: SESI, halaman }),
+                method: 'POST',
+                keepalive,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': CSRF,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    sesi: SESI,
+                    halaman
+                }),
             }).catch(() => {});
         }
-        function simpan() { clearTimeout(timer); timer = setTimeout(() => kirim(), 1500); }
+
+        function simpan() {
+            clearTimeout(timer);
+            timer = setTimeout(() => kirim(), 1500);
+        }
         window.addEventListener('pagehide', () => kirim(true));
 
         $('btn-toc').addEventListener('click', () => $('panel-toc').classList.toggle('hidden'));
@@ -175,46 +215,72 @@
 
         // ---------- PDF ----------
         async function mulaiPdf() {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             const pdf = await pdfjsLib.getDocument(URL_BERKAS).promise;
             total = pdf.numPages;
             halaman = Math.min(Math.max(1, halaman), total);
 
             const kanvas = $('kanvas');
             const ctx = kanvas.getContext('2d');
-            let sibuk = false, antre = null;
+            let sibuk = false,
+                antre = null;
 
             async function gambar() {
-                if (sibuk) { antre = true; return; }
+                if (sibuk) {
+                    antre = true;
+                    return;
+                }
                 sibuk = true;
                 const p = await pdf.getPage(halaman);
                 const lebar = kanvas.parentElement.clientWidth - 32;
-                const dasar = p.getViewport({ scale: 1 });
+                const dasar = p.getViewport({
+                    scale: 1
+                });
                 const skala = Math.min(1.6, lebar / dasar.width) * zoom;
-                const vp = p.getViewport({ scale: skala });
+                const vp = p.getViewport({
+                    scale: skala
+                });
                 const dpr = window.devicePixelRatio || 1;
                 kanvas.width = vp.width * dpr;
                 kanvas.height = vp.height * dpr;
                 kanvas.style.width = vp.width + 'px';
                 kanvas.style.height = vp.height + 'px';
-                await p.render({ canvasContext: ctx, viewport: vp, transform: [dpr, 0, 0, dpr, 0, 0] }).promise;
+                await p.render({
+                    canvasContext: ctx,
+                    viewport: vp,
+                    transform: [dpr, 0, 0, dpr, 0, 0]
+                }).promise;
                 sibuk = false;
                 status.classList.add('hidden');
-                if (antre) { antre = null; gambar(); }
+                if (antre) {
+                    antre = null;
+                    gambar();
+                }
             }
 
             function ke(n) {
                 n = Math.min(Math.max(1, n), total);
                 if (n === halaman && kanvas.width) return;
                 halaman = n;
-                perbarui(); gambar(); simpan();
+                perbarui();
+                gambar();
+                simpan();
             }
 
             $('btn-prev').onclick = $('btn-prev2').onclick = () => ke(halaman - 1);
             $('btn-next').onclick = $('btn-next2').onclick = () => ke(halaman + 1);
             $('input-hal').onchange = (e) => ke(parseInt(e.target.value, 10) || 1);
-            $('btn-besar').onclick = () => { zoom = Math.min(2.5, zoom + 0.1); perbarui(); gambar(); };
-            $('btn-kecil').onclick = () => { zoom = Math.max(0.5, zoom - 0.1); perbarui(); gambar(); };
+            $('btn-besar').onclick = () => {
+                zoom = Math.min(2.5, zoom + 0.1);
+                perbarui();
+                gambar();
+            };
+            $('btn-kecil').onclick = () => {
+                zoom = Math.max(0.5, zoom - 0.1);
+                perbarui();
+                gambar();
+            };
             document.addEventListener('keydown', (e) => {
                 if (e.target.tagName === 'INPUT') return;
                 if (e.key === 'ArrowRight') ke(halaman + 1);
@@ -233,34 +299,49 @@
                     try {
                         const dest = typeof o.dest === 'string' ? await pdf.getDestination(o.dest) : o.dest;
                         const idx = await pdf.getPageIndex(dest[0]);
-                        daftar.push({ judul: o.title, halaman: idx + 1, buka: () => ke(idx + 1) });
+                        daftar.push({
+                            judul: o.title,
+                            halaman: idx + 1,
+                            buka: () => ke(idx + 1)
+                        });
                     } catch (e) {}
                 }
                 isiToc(daftar);
             }
 
-            perbarui(); gambar(); kirim();
+            perbarui();
+            gambar();
+            kirim();
         }
 
         // ---------- EPUB ----------
         async function mulaiEpub() {
-            const book = ePub(URL_BERKAS, { openAs: 'epub' });
-            const rendition = book.renderTo('area-epub', { width: '100%', height: 640, flow: 'paginated', spread: 'none' });
+            const book = ePub(URL_BERKAS, {
+                openAs: 'epub'
+            });
+            const rendition = book.renderTo('area-epub', {
+                width: '100%',
+                height: 640,
+                flow: 'paginated',
+                spread: 'none'
+            });
             let siap = false;
 
             await book.ready;
             await book.locations.generate(1024);
-            const cfiAwal = book.locations.cfiFromPercentage(Math.min(0.999, Math.max(0, (halaman - 1) / Math.max(1, total))));
+            const cfiAwal = book.locations.cfiFromPercentage(Math.min(0.999, Math.max(0, (halaman - 1) / Math.max(1,
+                total))));
             await rendition.display(cfiAwal);
             status.classList.add('hidden');
             siap = true;
 
             rendition.on('relocated', (loc) => {
-                if (! siap) return;
+                if (!siap) return;
                 const pct = book.locations.percentageFromCfi(loc.start.cfi);
                 halaman = Math.max(1, Math.round(pct * total));
                 if (loc.atEnd) halaman = total;
-                perbarui(); simpan();
+                perbarui();
+                simpan();
             });
 
             $('btn-prev').onclick = $('btn-prev2').onclick = () => rendition.prev();
@@ -269,8 +350,16 @@
                 const n = Math.min(Math.max(1, parseInt(e.target.value, 10) || 1), total);
                 rendition.display(book.locations.cfiFromPercentage(Math.min(0.999, (n - 1) / total)));
             };
-            $('btn-besar').onclick = () => { zoom = Math.min(2, zoom + 0.1); rendition.themes.fontSize(Math.round(zoom * 100) + '%'); perbarui(); };
-            $('btn-kecil').onclick = () => { zoom = Math.max(0.7, zoom - 0.1); rendition.themes.fontSize(Math.round(zoom * 100) + '%'); perbarui(); };
+            $('btn-besar').onclick = () => {
+                zoom = Math.min(2, zoom + 0.1);
+                rendition.themes.fontSize(Math.round(zoom * 100) + '%');
+                perbarui();
+            };
+            $('btn-kecil').onclick = () => {
+                zoom = Math.max(0.7, zoom - 0.1);
+                rendition.themes.fontSize(Math.round(zoom * 100) + '%');
+                perbarui();
+            };
             document.addEventListener('keydown', (e) => {
                 if (e.target.tagName === 'INPUT') return;
                 if (e.key === 'ArrowRight') rendition.next();
@@ -279,17 +368,27 @@
 
             if (ADA_BAB) {
                 document.querySelectorAll('.toc-item').forEach(el =>
-                    el.addEventListener('click', () => $('input-hal').onchange({ target: { value: el.dataset.hal } })));
+                    el.addEventListener('click', () => $('input-hal').onchange({
+                        target: {
+                            value: el.dataset.hal
+                        }
+                    })));
             } else {
                 const nav = await book.loaded.navigation;
                 const daftar = nav.toc.map(t => {
-                    const pct = book.locations.percentageFromCfi(book.spine.get(t.href)?.cfiBase ? book.locations.cfiFromPercentage(0) : null);
-                    return { judul: t.label.trim(), halaman: 0, buka: () => rendition.display(t.href) };
+                    const pct = book.locations.percentageFromCfi(book.spine.get(t.href)?.cfiBase ? book
+                        .locations.cfiFromPercentage(0) : null);
+                    return {
+                        judul: t.label.trim(),
+                        halaman: 0,
+                        buka: () => rendition.display(t.href)
+                    };
                 });
                 isiToc(daftar);
             }
 
-            perbarui(); kirim();
+            perbarui();
+            kirim();
         }
 
         perbarui();
