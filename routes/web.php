@@ -117,6 +117,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Buku
     Route::get('/buku', [BukuController::class, 'index'])->name('buku.index');
     Route::get('/buku/tambah', [BukuController::class, 'create'])->name('buku.create');
+    Route::get('/buku/{book}', [BukuController::class, 'show'])->name('buku.show');
     Route::post('/buku', [BukuController::class, 'store'])->name('buku.store');
     Route::get('/buku/{book}/edit', [BukuController::class, 'edit'])->name('buku.edit');
     Route::put('/buku/{book}', [BukuController::class, 'update'])->name('buku.update');

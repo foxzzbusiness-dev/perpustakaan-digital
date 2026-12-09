@@ -20,18 +20,9 @@
         </div>
     </div>
 
-    {{-- Pesan --}}
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white p-5">
         {{-- Filter --}}
-        <form method="GET" action="{{ route('admin.buku.index') }}"
-            class="flex flex-col gap-3 md:flex-row md:items-center">
+        <form method="GET" action="{{ route('admin.buku.index') }}" class="flex flex-col gap-3 md:flex-row md:items-center">
             <x-search-input name="q" value="{{ request('q') }}" class="md:flex-1" />
 
             <select name="kategori" onchange="this.form.submit()"
@@ -54,6 +45,7 @@
                 <option value="">Aktif</option>
                 <option value="arsip" @selected($arsip)>Diarsipkan</option>
             </select>
+            <x-reset-filter :href="route('admin.buku.index')" />
         </form>
 
         {{-- Tabel --}}
@@ -123,13 +115,21 @@
                                             <x-lucide-pencil class="size-5" />
                                         </a>
 
+                                        {{-- Lihat eksemplar --}}
+                                        <a href="{{ route('admin.buku.show', $book) }}" title="Lihat eksemplar"
+                                            class="cursor-pointer text-brand hover:text-blue-800">
+                                            <x-lucide-eye class="size-5" />
+                                        </a>
+
                                         {{-- Hapus: khusus admin --}}
                                         @can('admin')
                                             <form method="POST" action="{{ route('admin.buku.destroy', $book) }}"
-                                                onsubmit="return confirm('Hapus buku &quot;{{ addslashes($book->judul) }}&quot;? Jika pernah dipinjam, buku hanya diarsipkan. Jika belum, dihapus permanen beserta eksemplar dan file digitalnya.')">
+                                                data-konfirmasi data-judul="Hapus buku ini?"
+                                                data-pesan="“{{ $book->judul }}”. Jika pernah dipinjam, buku hanya diarsipkan. Jika belum, dihapus permanen beserta eksemplar dan file digitalnya."
+                                                data-tombol="Ya, hapus">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" title="Arsipkan"
+                                                <button type="submit" title="Hapus"
                                                     class="cursor-pointer text-red-600 hover:text-red-800">
                                                     <x-lucide-trash-2 class="size-5" />
                                                 </button>

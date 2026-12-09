@@ -19,13 +19,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white" style="padding: 24px;">
         <form method="GET" action="{{ route('admin.file.index') }}" class="flex flex-col gap-3 sm:flex-row">
             <x-search-input name="q" value="{{ request('q') }}" placeholder="Cari file digital..." class="flex-1" />
@@ -36,6 +29,7 @@
                 <option value="epub" @selected(request('format') === 'epub')>EPUB</option>
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.file.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
@@ -67,14 +61,17 @@
                                         <x-lucide-eye class="size-5" />
                                     </a>
                                     <a href="{{ route('admin.file.edit', $f) }}" title="Edit"
-                                        class="text-brand hover:text-blue-800">
+                                        class="cursor-pointer text-brand hover:text-blue-800">
                                         <x-lucide-pencil class="size-5" />
                                     </a>
-                                    <form method="POST" action="{{ route('admin.file.destroy', $f) }}"
-                                        onsubmit="return confirm('Hapus file &quot;{{ addslashes($f->nama_file) }}&quot;? Riwayat baca anggota pada file ini ikut terhapus.')">
+                                    <form method="POST" action="{{ route('admin.file.destroy', $f) }}" data-konfirmasi
+                                        data-judul="Hapus file digital ini?"
+                                        data-pesan="“{{ $f->nama_file }}” akan dihapus permanen, termasuk riwayat baca anggota pada file ini."
+                                        data-tombol="Ya, hapus">
                                         @csrf @method('DELETE')
                                         <input type="hidden" name="paksa" value="1">
-                                        <button type="submit" title="Hapus" class="flex text-red-600 hover:text-red-800">
+                                        <button type="submit" title="Hapus"
+                                            class="flex cursor-pointer text-red-600 hover:text-red-800">
                                             <x-lucide-trash-2 class="size-5" />
                                         </button>
                                     </form>

@@ -19,29 +19,24 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white" style="padding: 24px;">
         <form method="GET" action="{{ route('admin.penulis.index') }}" class="flex flex-col gap-3 sm:flex-row">
             <x-search-input name="q" value="{{ request('q') }}" placeholder="Cari penulis..." class="flex-1" />
             <select name="status" onchange="this.form.submit()"
-                    class="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink">
+                class="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink">
                 <option value="">Aktif</option>
                 <option value="arsip" @selected($arsip)>Diarsipkan</option>
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.penulis.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
             <table class="w-full text-left text-xs" style="min-width: 460px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama penulis</th>
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama
+                            penulis</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 25%;">ID</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
                     </tr>
@@ -58,19 +53,27 @@
                             <td class="text-muted" style="padding: 0 16px;">{{ $a->kode }}</td>
                             <td style="padding: 0 16px;">
                                 @if ($a->trashed())
-                                    <form method="POST" action="{{ route('admin.penulis.restore', $a) }}">
+                                    <form method="POST" action="{{ route('admin.penulis.restore', $a) }}" data-konfirmasi
+                                        data-judul="Pulihkan penulis ini?"
+                                        data-pesan="“{{ $a->nama_penulis }}” akan aktif kembali." data-ikon="question"
+                                        data-tombol="Ya, pulihkan">
                                         @csrf @method('PATCH')
-                                        <button type="submit" class="text-xs font-semibold text-brand hover:underline">Pulihkan</button>
+                                        <button type="submit"
+                                            class="cursor-pointer text-xs font-semibold text-brand hover:underline">Pulihkan</button>
                                     </form>
                                 @else
                                     <div class="flex items-center" style="gap: 14px;">
-                                        <a href="{{ route('admin.penulis.edit', $a) }}" title="Edit" class="text-brand hover:text-blue-800">
+                                        <a href="{{ route('admin.penulis.edit', $a) }}" title="Edit" class="cursor-pointer text-brand hover:text-blue-800"
+                                            class="text-brand hover:text-blue-800">
                                             <x-lucide-pencil class="size-5" />
                                         </a>
                                         <form method="POST" action="{{ route('admin.penulis.destroy', $a) }}"
-                                              onsubmit="return confirm('Arsipkan penulis &quot;{{ addslashes($a->nama_penulis) }}&quot;?')">
+                                            data-konfirmasi data-judul="Arsipkan penulis ini?"
+                                            data-pesan="“{{ $a->nama_penulis }}” akan diarsipkan dan bisa dipulihkan lewat filter Diarsipkan."
+                                            data-tombol="Ya, arsipkan">
                                             @csrf @method('DELETE')
-                                            <button type="submit" title="Arsipkan" class="flex text-red-600 hover:text-red-800">
+                                            <button type="submit" title="Arsipkan"
+                                                class="flex cursor-pointer text-red-600 hover:text-red-800">
                                                 <x-lucide-trash-2 class="size-5" />
                                             </button>
                                         </form>
