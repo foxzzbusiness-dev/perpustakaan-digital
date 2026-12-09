@@ -52,6 +52,22 @@ class BukuController extends Controller
         return view('admin.buku.form', $this->formData(new Book()));
     }
 
+    public function show(Book $book)
+    {
+        $book->load(['publisher', 'categories', 'authors']);
+
+        $copies = $book->copies()
+            ->with('bookshelf')
+            ->orderBy('kode_barcode')
+            ->paginate(5)
+            ->withQueryString();
+
+        return view('admin.buku.show', [
+            'book'   => $book,
+            'copies' => $copies,
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $this->validated($request);

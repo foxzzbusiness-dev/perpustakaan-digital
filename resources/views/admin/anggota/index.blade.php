@@ -19,31 +19,26 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white" style="padding: 24px;">
         <form method="GET" action="{{ route('admin.anggota.index') }}" class="flex flex-col gap-3 sm:flex-row">
             <x-search-input name="q" value="{{ request('q') }}" placeholder="Cari anggota..." class="flex-1" />
             <select name="status" onchange="this.form.submit()"
-                    class="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink">
+                class="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink">
                 <option value="">Semua anggota</option>
                 <option value="active" @selected($filter === 'active')>Aktif</option>
                 <option value="inactive" @selected($filter === 'inactive')>Nonaktif</option>
                 <option value="arsip" @selected($filter === 'arsip')>Diarsipkan</option>
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.anggota.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
             <table class="w-full text-left text-xs" style="min-width: 600px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 40%;">Nama / email</th>
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 40%;">Nama /
+                            email</th>
                         <th class="font-medium" style="padding: 10px 16px;">Nomor kartu</th>
                         <th class="font-medium" style="padding: 10px 16px;">Status</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
@@ -68,19 +63,27 @@
                             </td>
                             <td style="padding: 0 16px;">
                                 @if ($m->trashed())
-                                    <form method="POST" action="{{ route('admin.anggota.restore', $m) }}">
+                                    <form method="POST" action="{{ route('admin.anggota.restore', $m) }}" data-konfirmasi
+                                        data-judul="Pulihkan anggota ini?"
+                                        data-pesan="“{{ $m->user?->nama_lengkap ?? $m->nomor_kartu_anggota }}” akan aktif kembali."
+                                        data-ikon="question" data-tombol="Ya, pulihkan">
                                         @csrf @method('PATCH')
-                                        <button type="submit" class="text-xs font-semibold text-brand hover:underline">Pulihkan</button>
+                                        <button type="submit"
+                                            class="cursor-pointer text-xs font-semibold text-brand hover:underline">Pulihkan</button>
                                     </form>
                                 @else
                                     <div class="flex items-center" style="gap: 14px;">
-                                        <a href="{{ route('admin.anggota.edit', $m) }}" title="Edit" class="text-brand hover:text-blue-800">
+                                        <a href="{{ route('admin.anggota.edit', $m) }}" title="Edit"
+                                            class="text-brand hover:text-blue-800">
                                             <x-lucide-pencil class="size-5" />
                                         </a>
                                         <form method="POST" action="{{ route('admin.anggota.destroy', $m) }}"
-                                              onsubmit="return confirm('Arsipkan anggota &quot;{{ addslashes($m->user?->nama_lengkap) }}&quot;?')">
+                                            data-konfirmasi data-judul="Arsipkan anggota ini?"
+                                            data-pesan="“{{ $m->user?->nama_lengkap ?? $m->nomor_kartu_anggota }}” akan diarsipkan dan bisa dipulihkan lewat filter Diarsipkan. Anggota yang masih punya peminjaman aktif tidak dapat diarsipkan."
+                                            data-tombol="Ya, arsipkan">
                                             @csrf @method('DELETE')
-                                            <button type="submit" title="Arsipkan" class="flex text-red-600 hover:text-red-800">
+                                            <button type="submit" title="Arsipkan"
+                                                class="flex cursor-pointer text-red-600 hover:text-red-800">
                                                 <x-lucide-trash-2 class="size-5" />
                                             </button>
                                         </form>

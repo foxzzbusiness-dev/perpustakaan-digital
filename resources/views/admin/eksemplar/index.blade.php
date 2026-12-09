@@ -19,31 +19,27 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white" style="padding: 24px;">
         <form method="GET" action="{{ route('admin.eksemplar.index') }}" class="flex flex-col gap-3 sm:flex-row">
             <x-search-input name="q" value="{{ request('q') }}" placeholder="Cari eksemplar..." class="flex-1" />
             <select name="status" onchange="this.form.submit()"
-                    class="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink">
+                class="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink">
                 <option value="">Semua status</option>
                 @foreach ($statuses as $s)
-                    <option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst(str_replace('_', ' ', $s)) }}</option>
+                    <option value="{{ $s }}" @selected(request('status') === $s)>
+                        {{ ucfirst(str_replace('_', ' ', $s)) }}</option>
                 @endforeach
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.eksemplar.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
             <table class="w-full text-left text-xs" style="min-width: 640px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 34%;">Barcode / judul buku</th>
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 34%;">Barcode
+                            / judul buku</th>
                         <th class="font-medium" style="padding: 10px 16px;">Rak</th>
                         <th class="font-medium" style="padding: 10px 16px;">Kondisi</th>
                         <th class="font-medium" style="padding: 10px 16px;">Status</th>
@@ -58,7 +54,8 @@
                                 <p class="mt-0.5 text-[11px] text-muted">{{ $c->book?->judul ?? '-' }}</p>
                             </td>
                             <td class="text-muted" style="padding: 0 16px;">{{ $c->bookshelf?->kode_rak ?? '-' }}</td>
-                            <td class="text-muted" style="padding: 0 16px;">{{ ucfirst(str_replace('_', ' ', $c->kondisi)) }}</td>
+                            <td class="text-muted" style="padding: 0 16px;">
+                                {{ ucfirst(str_replace('_', ' ', $c->kondisi)) }}</td>
                             <td style="padding: 0 16px;">
                                 <x-badge :variant="$c->status === 'tersedia' ? 'success' : 'neutral'">
                                     {{ ucfirst(str_replace('_', ' ', $c->status)) }}
@@ -66,13 +63,17 @@
                             </td>
                             <td style="padding: 0 16px;">
                                 <div class="flex items-center" style="gap: 14px;">
-                                    <a href="{{ route('admin.eksemplar.edit', $c) }}" title="Edit" class="text-brand hover:text-blue-800">
+                                    <a href="{{ route('admin.eksemplar.edit', $c) }}" title="Edit"
+                                        class="text-brand hover:text-blue-800">
                                         <x-lucide-pencil class="size-5" />
                                     </a>
                                     <form method="POST" action="{{ route('admin.eksemplar.destroy', $c) }}"
-                                          onsubmit="return confirm('Hapus eksemplar &quot;{{ addslashes($c->kode_barcode) }}&quot;?')">
+                                        data-konfirmasi data-judul="Hapus eksemplar ini?"
+                                        data-pesan="{{ $c->kode_barcode }}{{ $c->book ? ' (' . $c->book->judul . ')' : '' }} akan dihapus. Eksemplar yang punya riwayat peminjaman tidak dapat dihapus."
+                                        data-tombol="Ya, hapus">
                                         @csrf @method('DELETE')
-                                        <button type="submit" title="Hapus" class="flex text-red-600 hover:text-red-800">
+                                        <button type="submit" title="Hapus"
+                                            class="flex cursor-pointer text-red-600 hover:text-red-800">
                                             <x-lucide-trash-2 class="size-5" />
                                         </button>
                                     </form>

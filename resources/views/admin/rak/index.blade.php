@@ -19,24 +19,19 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white" style="padding: 24px;">
         <form method="GET" action="{{ route('admin.rak.index') }}" class="flex gap-3">
             <x-search-input name="q" value="{{ request('q') }}" placeholder="Cari rak buku..." class="flex-1" />
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.rak.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
             <table class="w-full text-left text-xs" style="min-width: 560px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 38%;">Kode / nama rak</th>
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 38%;">Kode /
+                            nama rak</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 34%;">Keterangan</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 14%;">Eksemplar</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
@@ -49,16 +44,29 @@
                                 {{ $s->kode_rak }} &bull; {{ $s->nama_rak }}
                             </td>
                             <td class="text-muted" style="padding: 0 16px;">{{ $s->keterangan ?: '-' }}</td>
-                            <td class="text-muted" style="padding: 0 16px;">{{ number_format($s->copies_count, 0, ',', '.') }}</td>
+                            <td class="text-muted" style="padding: 0 16px;">
+                                {{ number_format($s->copies_count, 0, ',', '.') }}</td>
                             <td style="padding: 0 16px;">
                                 <div class="flex items-center" style="gap: 14px;">
-                                    <a href="{{ route('admin.rak.edit', $s) }}" title="Edit" class="text-brand hover:text-blue-800">
+                                    <a href="{{ route('admin.rak.edit', $s) }}" title="Edit"
+                                        class="cursor-pointer text-brand hover:text-blue-800">
                                         <x-lucide-pencil class="size-5" />
                                     </a>
-                                    <form method="POST" action="{{ route('admin.rak.destroy', $s) }}"
-                                          onsubmit="return confirm('Hapus rak &quot;{{ addslashes($s->nama_rak) }}&quot;?')">
+                                    <form method="POST" action="{{ route('admin.rak.destroy', $s) }}" data-konfirmasi
+                                        data-judul="Hapus rak ini?"
+                                        data-pesan="{{ $s->copies_count > 0
+                                            ? '“' .
+                                                $s->kode_rak .
+                                                ' • ' .
+                                                $s->nama_rak .
+                                                '” masih berisi ' .
+                                                $s->copies_count .
+                                                ' eksemplar. Pindahkan eksemplarnya dulu, kalau tidak penghapusan bisa ditolak.'
+                                            : '“' . $s->kode_rak . ' • ' . $s->nama_rak . '” akan dihapus permanen.' }}"
+                                        data-tombol="Ya, hapus">
                                         @csrf @method('DELETE')
-                                        <button type="submit" title="Hapus" class="flex text-red-600 hover:text-red-800">
+                                        <button type="submit" title="Hapus"
+                                            class="flex cursor-pointer text-red-600 hover:text-red-800">
                                             <x-lucide-trash-2 class="size-5" />
                                         </button>
                                     </form>

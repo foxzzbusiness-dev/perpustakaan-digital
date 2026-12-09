@@ -19,24 +19,19 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="rounded-xl bg-green-50 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
-
     <section class="rounded-xl border border-line bg-white" style="padding: 24px;">
         <form method="GET" action="{{ route('admin.kategori.index') }}" class="flex gap-3">
             <x-search-input name="q" value="{{ request('q') }}" placeholder="Cari kategori..." class="flex-1" />
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.kategori.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
             <table class="w-full text-left text-xs" style="min-width: 460px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama kategori</th>
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama
+                            kategori</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 30%;">Jumlah buku</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
                     </tr>
@@ -45,16 +40,21 @@
                     @forelse ($categories as $c)
                         <tr style="height: 56px; border-bottom: 1px solid #E2E8F0;">
                             <td class="font-semibold text-ink" style="padding: 0 16px;">{{ $c->nama_kategori }}</td>
-                            <td class="text-muted" style="padding: 0 16px;">{{ number_format($c->books_count, 0, ',', '.') }} buku</td>
+                            <td class="text-muted" style="padding: 0 16px;">
+                                {{ number_format($c->books_count, 0, ',', '.') }} buku</td>
                             <td style="padding: 0 16px;">
                                 <div class="flex items-center" style="gap: 14px;">
-                                    <a href="{{ route('admin.kategori.edit', $c) }}" title="Edit" class="cursor-pointer text-brand hover:text-blue-800">
+                                    <a href="{{ route('admin.kategori.edit', $c) }}" title="Edit"
+                                        class="cursor-pointer text-brand hover:text-blue-800">
                                         <x-lucide-pencil class="size-5" />
                                     </a>
-                                    <form method="POST" action="{{ route('admin.kategori.destroy', $c) }}"
-                                          onsubmit="return confirm('Hapus kategori &quot;{{ addslashes($c->nama_kategori) }}&quot;?')">
+                                    <form method="POST" action="{{ route('admin.kategori.destroy', $c) }}" data-konfirmasi
+                                        data-judul="Hapus kategori ini?"
+                                        data-pesan="“{{ $c->nama_kategori }}” akan dihapus permanen."
+                                        data-tombol="Ya, hapus">
                                         @csrf @method('DELETE')
-                                        <button type="submit" title="Hapus" class="flex cursor-pointer text-red-600 hover:text-red-800">
+                                        <button type="submit" title="Hapus"
+                                            class="flex cursor-pointer text-red-600 hover:text-red-800">
                                             <x-lucide-trash-2 class="size-5" />
                                         </button>
                                     </form>

@@ -25,6 +25,7 @@
                 @endforeach
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route('admin.riwayat.index')" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
