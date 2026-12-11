@@ -162,7 +162,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::delete('/rak/{shelf}', [RakController::class, 'destroy'])->name('rak.destroy');
 
     // Eksemplar
-    Route::get('/eksemplar', [EksemplarController::class, 'index'])->name('eksemplar.index');
+    Route::redirect('/eksemplar', '/admin/buku');
     Route::get('/eksemplar/tambah', [EksemplarController::class, 'create'])->name('eksemplar.create');
     Route::post('/eksemplar', [EksemplarController::class, 'store'])->name('eksemplar.store');
     Route::get('/eksemplar/{copy}/edit', [EksemplarController::class, 'edit'])->name('eksemplar.edit');

@@ -26,3 +26,38 @@ document.addEventListener('submit', (e) => {
         }
     });
 });
+
+// Cegah klik ganda: kunci tombol submit setelah form dikirim
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+
+    // Lewati form pencarian/filter (GET) dan form yang dibatalkan (mis. menunggu konfirmasi SweetAlert)
+    if (e.defaultPrevented || form.method.toLowerCase() === 'get') return;
+
+    // Request kedua dari form yang sama diblokir
+    if (form.dataset.terkirim === '1') {
+        e.preventDefault();
+        return;
+    }
+    form.dataset.terkirim = '1';
+
+    // Dikunci setelah event selesai supaya nilai tombol tetap ikut terkirim
+    setTimeout(() => {
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((b) => {
+            b.disabled = true;
+            b.classList.add('opacity-60', 'cursor-not-allowed');
+        });
+    }, 0);
+});
+
+// Kalau pengguna menekan tombol Back dan form tampil lagi dari cache, buka kuncinya
+window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    document.querySelectorAll('form[data-terkirim]').forEach((form) => {
+        delete form.dataset.terkirim;
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((b) => {
+            b.disabled = false;
+            b.classList.remove('opacity-60', 'cursor-not-allowed');
+        });
+    });
+});

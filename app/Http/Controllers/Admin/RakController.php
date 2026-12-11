@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Bookshelf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class RakController extends Controller
 {
@@ -40,7 +41,13 @@ class RakController extends Controller
 
     public function store(Request $request)
     {
-        Bookshelf::create($this->validated($request));
+        $data = $this->validated($request);
+
+        // Dalam transaksi supaya nomor urut tidak bentrok kalau ada dua simpan bersamaan
+        DB::transaction(function () use ($data) {
+            $data['kode_rak'] = $this->buatKode($data['nama_rak']);
+            Bookshelf::create($data);
+        });
 
         return redirect()->route('admin.rak.index')->with('success', 'Rak buku berhasil ditambahkan.');
     }
@@ -57,7 +64,8 @@ class RakController extends Controller
 
     public function update(Request $request, Bookshelf $shelf)
     {
-        $shelf->update($this->validated($request, $shelf));
+        // Kode rak tidak diubah saat edit, karena sudah menjadi identitas rak
+        $shelf->update($this->validated($request));
 
         return redirect()->route('admin.rak.index')->with('success', 'Rak buku berhasil diperbarui.');
     }
@@ -77,38 +85,51 @@ class RakController extends Controller
         return redirect()->route('admin.rak.index')->with('success', 'Rak buku berhasil dihapus.');
     }
 
-    private function validated(Request $request, ?Bookshelf $shelf = null): array
+    /* ---------- helper ---------- */
+
+    private function validated(Request $request): array
     {
-        // Rapikan spasi, dan kode rak dibuat huruf besar agar konsisten (mis. "pd-01" -> "PD-01")
+        // Rapikan spasi berlebih
         $request->merge([
-            'kode_rak'   => strtoupper(preg_replace('/\s+/u', '', (string) $request->input('kode_rak'))),
             'nama_rak'   => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_rak'))),
             'keterangan' => preg_replace('/\s+/u', ' ', trim((string) $request->input('keterangan'))),
         ]);
 
         return $request->validate([
-            'kode_rak' => [
-                'required',
-                'string',
-                'max:30',
-                'regex:/^[A-Z0-9\-]+$/',
-                Rule::unique('bookshelves', 'kode_rak')->ignore($shelf?->id),
-            ],
-            'nama_rak'   => ['required', 'string', 'max:100'],
+            // regex: minimal ada satu huruf, supaya kode rak otomatis bermakna
+            'nama_rak'   => ['required', 'string', 'max:100', 'regex:/\p{L}/u'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ], [
-            'kode_rak.required' => 'Kode rak belum diisi.',
-            'kode_rak.string'   => 'Kode rak harus berupa teks.',
-            'kode_rak.max'      => 'Kode rak maksimal 30 karakter.',
-            'kode_rak.regex'    => 'Kode rak hanya boleh berisi huruf, angka, dan tanda hubung (-), tanpa spasi.',
-            'kode_rak.unique'   => 'Kode rak ini sudah dipakai rak lain.',
-
             'nama_rak.required' => 'Nama rak belum diisi.',
             'nama_rak.string'   => 'Nama rak harus berupa teks.',
             'nama_rak.max'      => 'Nama rak maksimal 100 karakter.',
+            'nama_rak.regex'    => 'Nama rak harus mengandung huruf, contoh: Novel atau Psikologi A.',
 
             'keterangan.string' => 'Keterangan harus berupa teks.',
             'keterangan.max'    => 'Keterangan maksimal 255 karakter.',
         ]);
+    }
+
+    /**
+     * Membuat kode rak otomatis: RAK-{3 huruf pertama nama}-{nomor urut 2 digit}
+     *
+     * Novel (sudah ada RAK-NOV-01)  => RAK-NOV-02
+     * Psikologi                     => RAK-PSI-01
+     * Ai (kurang dari 3 huruf)      => RAK-AIX-01
+     */
+    private function buatKode(string $nama): string
+    {
+        $huruf  = preg_replace('/[^A-Z]/', '', strtoupper(Str::ascii($nama)));
+        $tiga   = str_pad(substr($huruf, 0, 3), 3, 'X');
+        $awalan = "RAK-{$tiga}-";
+
+        // Cari nomor tertinggi yang sudah dipakai untuk awalan ini
+        $maks = Bookshelf::where('kode_rak', 'like', $awalan . '%')
+            ->lockForUpdate()
+            ->pluck('kode_rak')
+            ->map(fn ($k) => (int) substr($k, strlen($awalan)))
+            ->max() ?? 0;
+
+        return $awalan . str_pad($maks + 1, 2, '0', STR_PAD_LEFT);
     }
 }

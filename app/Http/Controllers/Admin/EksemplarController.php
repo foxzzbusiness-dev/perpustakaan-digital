@@ -13,32 +13,13 @@ use Illuminate\Validation\Rule;
 
 class EksemplarController extends Controller
 {
-    public function index(Request $request)
+    public function create(Request $request)
     {
-        $copies = BookCopy::with(['book', 'bookshelf'])
-            ->when($request->q, function ($query, $q) {
-                $query->where(function ($w) use ($q) {
-                    $w->where('kode_barcode', 'like', "%{$q}%")
-                        ->orWhereHas('book', fn($b) => $b->where('judul', 'like', "%{$q}%"));
-                });
-            })
-            ->when($request->status, fn($query, $s) => $query->where('status', $s))
-            ->orderBy('kode_barcode')
-            ->paginate(8)
-            ->withQueryString();
+        $copy = new BookCopy();
+        $copy->book_id = $request->query('book_id');
 
-        return view('admin.eksemplar.index', [
-            'copies'   => $copies,
-            'total'    => BookCopy::count(),
-            'statuses' => $this->enumOptions('status', ['tersedia', 'dipinjam']),
-        ]);
+        return view('admin.eksemplar.form', $this->formData($copy) + $this->dataBarcode());
     }
-
-    public function create()
-    {
-        return view('admin.eksemplar.form', $this->formData(new BookCopy()) + $this->dataBarcode());
-    }
-
 
     public function store(Request $request)
     {
@@ -73,18 +54,7 @@ class EksemplarController extends Controller
         // Ambil data buku yang dipilih.
         $book = Book::findOrFail($data['book_id']);
 
-        // Pastikan ISBN memiliki minimal 3 digit.
-        $isbn = preg_replace('/\D/', '', $book->isbn ?? '');
-
-        if (strlen($isbn) < 3) {
-            return back()
-                ->withErrors([
-                    'book_id' => 'ISBN buku harus memiliki minimal 3 digit.',
-                ])
-                ->withInput();
-        }
-
-        // Buat awalan otomatis dari inisial judul dan 3 digit terakhir ISBN.
+        // Awalan otomatis: inisial judul + 3 digit terakhir ISBN (atau ID buku kalau tanpa ISBN).
         $awalan = $this->kodeAwalBuku($book);
         $jumlah = (int) $data['jumlah'];
 
@@ -113,12 +83,7 @@ class EksemplarController extends Controller
             for ($i = 1; $i <= $jumlah; $i++) {
                 $nomor = $maks + $i;
 
-                $kodeBarcode = $awalan . '-' . str_pad(
-                    $nomor,
-                    3,
-                    '0',
-                    STR_PAD_LEFT
-                );
+                $kodeBarcode = $awalan . '-' . str_pad($nomor, 3, '0', STR_PAD_LEFT);
 
                 $daftar[] = $kodeBarcode;
 
@@ -160,7 +125,7 @@ class EksemplarController extends Controller
             : "{$jumlah} eksemplar berhasil ditambahkan ({$kodePertama} sampai {$kodeTerakhir}).";
 
         return redirect()
-            ->route('admin.eksemplar.index')
+            ->route('admin.buku.show', $data['book_id'])
             ->with('success', $pesan);
     }
 
@@ -222,7 +187,7 @@ class EksemplarController extends Controller
         }
 
         return redirect()
-            ->route('admin.eksemplar.index')
+            ->route('admin.buku.show', $copy->book_id)
             ->with('success', 'Eksemplar berhasil diperbarui.');
     }
 
@@ -242,11 +207,12 @@ class EksemplarController extends Controller
 
         Book::syncStock($bookId);
 
-        return redirect()->route('admin.eksemplar.index')->with('success', 'Eksemplar berhasil dihapus.');
+        return redirect()
+            ->route('admin.buku.show', $bookId)
+            ->with('success', 'Eksemplar berhasil dihapus.');
     }
 
     /* ---------- helper ---------- */
-
 
     private function formData(BookCopy $copy): array
     {
@@ -261,31 +227,45 @@ class EksemplarController extends Controller
 
             'shelves' => Bookshelf::orderBy('kode_rak')->get(),
 
-            'kondisis' => $this->enumOptions(
-                'kondisi',
-                ['bagus', 'rusak']
-            ),
+            'kondisis' => $this->enumOptions('kondisi', ['bagus', 'rusak']),
 
-            'statuses' => $this->enumOptions(
-                'status',
-                ['tersedia', 'dipinjam']
-            ),
+            'statuses' => $this->enumOptions('status', ['tersedia', 'dipinjam']),
         ];
     }
 
     private function validatedEdit(Request $request, BookCopy $copy): array
     {
         return $request->validate([
-            'book_id'      => ['required', 'exists:books,id'],
-            'kode_barcode' => ['required', 'string', 'max:50', Rule::unique('book_copies', 'kode_barcode')->ignore($copy->id)],
+            'book_id' => [
+                'required',
+                Rule::exists('books', 'id')->whereNull('deleted_at'),
+            ],
+            'kode_barcode' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('book_copies', 'kode_barcode')->ignore($copy->id),
+            ],
             'bookshelf_id' => ['required', 'exists:bookshelves,id'],
             'kondisi'      => ['required', Rule::in($this->enumOptions('kondisi', ['bagus', 'rusak']))],
             'status'       => ['required', Rule::in($this->enumOptions('status', ['tersedia', 'dipinjam']))],
         ], [
-            'book_id.required'      => 'Pilih buku terlebih dahulu.',
-            'kode_barcode.required' => 'Kode barcode wajib diisi.',
+            'book_id.required' => 'Buku belum dipilih.',
+            'book_id.exists'   => 'Buku yang dipilih tidak valid atau sudah diarsipkan.',
+
+            'kode_barcode.required' => 'Kode barcode belum diisi.',
+            'kode_barcode.string'   => 'Kode barcode harus berupa teks.',
+            'kode_barcode.max'      => 'Kode barcode maksimal 50 karakter.',
             'kode_barcode.unique'   => 'Kode barcode ini sudah dipakai eksemplar lain.',
-            'bookshelf_id.required' => 'Pilih rak buku.',
+
+            'bookshelf_id.required' => 'Rak buku belum dipilih.',
+            'bookshelf_id.exists'   => 'Rak buku yang dipilih tidak valid.',
+
+            'kondisi.required' => 'Kondisi eksemplar belum dipilih.',
+            'kondisi.in'       => 'Kondisi yang dipilih tidak valid.',
+
+            'status.required' => 'Status eksemplar belum dipilih.',
+            'status.in'       => 'Status yang dipilih tidak valid.',
         ]);
     }
 
@@ -300,8 +280,7 @@ class EksemplarController extends Controller
         $maks = [];
 
         // Ambil seluruh barcode yang sudah tersimpan.
-        $copies = BookCopy::orderBy('id')
-            ->get(['book_id', 'kode_barcode']);
+        $copies = BookCopy::orderBy('id')->get(['book_id', 'kode_barcode']);
 
         foreach ($copies as $c) {
             $p = $this->pecahKode($c->kode_barcode);
@@ -310,39 +289,38 @@ class EksemplarController extends Controller
                 continue;
             }
 
-            $maks[$p[0]] = max(
-                $maks[$p[0]] ?? 0,
-                $p[1]
-            );
+            $maks[$p[0]] = max($maks[$p[0]] ?? 0, $p[1]);
         }
 
         // Ambil seluruh buku beserta ISBN.
-        $books = Book::orderBy('id')
-            ->get(['id', 'judul', 'isbn']);
+        $books = Book::orderBy('id')->get(['id', 'judul', 'isbn']);
 
         foreach ($books as $b) {
             $awalanBuku[$b->id] = $this->kodeAwalBuku($b);
         }
 
         return [
-            'awalanBuku' => (object) $awalanBuku,
+            'awalanBuku'    => (object) $awalanBuku,
             'maksPerAwalan' => (object) $maks,
         ];
     }
 
+    /**
+     * Awalan barcode: inisial judul + 3 digit terakhir ISBN.
+     * Kalau buku tidak punya ISBN, dipakai 3 digit terakhir ID buku.
+     *
+     * Contoh: "Bumi" ISBN ...385939 => BM-939
+     *         "Bumi" tanpa ISBN, ID 21 => BM-021
+     */
     private function kodeAwalBuku(Book $book): string
     {
         $awalanJudul = $this->awalanDariJudul($book->judul);
 
         $isbn = preg_replace('/\D/', '', $book->isbn ?? '');
 
-        if (strlen($isbn) < 3) {
-            throw new \InvalidArgumentException(
-                "ISBN buku {$book->judul} harus memiliki minimal 3 digit."
-            );
-        }
-
-        $tigaDigit = substr($isbn, -3);
+        $tigaDigit = strlen($isbn) >= 3
+            ? substr($isbn, -3)
+            : str_pad((string) ($book->id % 1000), 3, '0', STR_PAD_LEFT);
 
         return $awalanJudul . '-' . $tigaDigit;
     }
@@ -351,7 +329,6 @@ class EksemplarController extends Controller
      * Membaca kode barcode.
      * Contoh: BM-010 => ['BM', 10]
      */
-
     private function pecahKode(string $kode): ?array
     {
         $kode = strtoupper(trim($kode));
@@ -373,12 +350,7 @@ class EksemplarController extends Controller
      */
     private function awalanDariJudul(string $judul): string
     {
-        $kata = preg_split(
-            '/[^\p{L}\p{N}]+/u',
-            trim($judul),
-            -1,
-            PREG_SPLIT_NO_EMPTY
-        );
+        $kata = preg_split('/[^\p{L}\p{N}]+/u', trim($judul), -1, PREG_SPLIT_NO_EMPTY);
 
         if (empty($kata)) {
             return 'BK';

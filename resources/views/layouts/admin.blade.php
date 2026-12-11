@@ -17,7 +17,6 @@
             ['Penulis', 'admin.penulis.index', 'pencil'],
             ['Penerbit', 'admin.penerbit.index', 'building-2'],
             ['Rak Buku', 'admin.rak.index', 'library'],
-            ['Eksemplar', 'admin.eksemplar.index', 'barcode'],
             ['File Digital', 'admin.file.index', 'file-text'],
             ['Data Anggota', 'admin.anggota.index', 'users'],
             ['Data Pengguna', 'admin.pengguna.index', 'circle-user-round'],
@@ -47,11 +46,17 @@
                     $aktif = in_array($rute, ['admin.dashboard', 'petugas.dashboard'])
                         ? request()->routeIs($rute)
                         : request()->routeIs(\Illuminate\Support\Str::beforeLast($rute, '.') . '.*');
+
+                    // Halaman eksemplar sekarang bagian dari Data Buku
+                    if ($rute === 'admin.buku.index' && request()->routeIs('admin.eksemplar.*')) {
+                        $aktif = true;
+                    }
+
                     $url = Route::has($rute) ? route($rute) : '#';
                 @endphp
                 <a href="{{ $url }}" title="{{ $label }}"
                     class="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition md:justify-center md:px-0 lg:justify-start lg:px-3
-                      {{ $aktif ? 'bg-brand text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+              {{ $aktif ? 'bg-brand text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
                     <x-dynamic-component :component="'lucide-' . $ikon" class="size-5 shrink-0" />
                     <span class="md:hidden lg:inline">{{ $label }}</span>
                 </a>

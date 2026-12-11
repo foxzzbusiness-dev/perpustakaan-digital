@@ -56,6 +56,7 @@
                         <th class="rounded-l-lg px-3 py-2.5 font-medium">Buku</th>
                         <th class="px-3 py-2.5 font-medium">ISBN</th>
                         <th class="px-3 py-2.5 font-medium">Kategori</th>
+                        <th class="px-3 py-2.5 font-medium">Eksemplar</th>
                         <th class="px-3 py-2.5 font-medium">Tersedia</th>
                         <th class="rounded-r-lg px-3 py-2.5 font-medium">Aksi</th>
                     </tr>
@@ -63,7 +64,12 @@
                 <tbody class="divide-y divide-line">
                     @forelse ($books as $book)
                         <tr>
-                            <td class="px-3 py-3">
+                            {{-- Klik dua kali untuk membuka eksemplar (hanya buku aktif) --}}
+                            <td class="px-3 py-3 {{ $book->trashed() ? '' : 'cursor-pointer select-none' }}"
+                                @unless ($book->trashed())
+                                    ondblclick="window.location='{{ route('admin.buku.show', $book) }}'"
+                                    title="Klik dua kali untuk melihat eksemplar"
+                                @endunless>
                                 <div class="flex items-center gap-3">
                                     <div
                                         class="relative flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-soft text-brand">
@@ -86,6 +92,9 @@
                             <td class="px-3 py-3 text-muted">
                                 {{ $book->categories->pluck('nama_kategori')->join(', ') ?: '-' }}
                             </td>
+                            <td class="px-3 py-3 text-muted">
+                                {{ number_format($book->copies_count, 0, ',', '.') }} eksemplar
+                            </td>
                             <td class="px-3 py-3">
                                 <x-badge :variant="$book->stok_tersedia > 0 ? 'success' : 'neutral'">
                                     {{ $book->stok_tersedia }} / {{ $book->total_stok }}
@@ -103,7 +112,7 @@
                                                 @method('PATCH')
 
                                                 <button type="submit" title="Pulihkan"
-                                                    class="text-xs font-semibold text-brand hover:underline">
+                                                    class="cursor-pointer text-xs font-semibold text-brand hover:underline">
                                                     Pulihkan
                                                 </button>
                                             </form>
@@ -113,12 +122,6 @@
                                         <a href="{{ Route::has('admin.buku.edit') ? route('admin.buku.edit', $book) : '#' }}"
                                             title="Edit" class="cursor-pointer text-brand hover:text-blue-800">
                                             <x-lucide-pencil class="size-5" />
-                                        </a>
-
-                                        {{-- Lihat eksemplar --}}
-                                        <a href="{{ route('admin.buku.show', $book) }}" title="Lihat eksemplar"
-                                            class="cursor-pointer text-brand hover:text-blue-800">
-                                            <x-lucide-eye class="size-5" />
                                         </a>
 
                                         {{-- Hapus: khusus admin --}}
@@ -143,7 +146,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-3 py-14 text-center">
+                            <td colspan="6" class="px-3 py-14 text-center">
                                 <x-lucide-book-open class="mx-auto size-8 text-line" />
                                 <p class="mt-3 text-sm font-medium text-ink">Belum ada data buku</p>
                                 <p class="mt-1 text-xs text-muted">

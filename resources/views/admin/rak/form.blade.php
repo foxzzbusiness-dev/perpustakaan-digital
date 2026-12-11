@@ -4,7 +4,7 @@
     $edit = $shelf->exists;
     $judulHalaman = $edit ? 'Edit rak buku' : 'Form rak buku';
     $dipakai = $edit ? (int) $shelf->copies_count : 0;
-    $input = 'mt-2 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+    $input = 'mt-2 h-10 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
 @endphp
 
 @section('title', $judulHalaman)
@@ -14,7 +14,7 @@
     <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider text-brand">Admin / Manajemen Perpustakaan</p>
         <h1 class="mt-1 text-2xl font-bold text-ink">{{ $judulHalaman }}</h1>
-        <p class="mt-3 text-sm text-muted">Kode rak dipakai petugas untuk menemukan lokasi fisik eksemplar.</p>
+        <p class="mt-3 text-sm text-muted">Kode rak dibuat otomatis dan dipakai petugas untuk menemukan lokasi fisik eksemplar.</p>
     </div>
 
     <div class="flex flex-wrap gap-3">
@@ -49,30 +49,26 @@
                     </div>
 
                     <div class="mt-6 space-y-5">
-                        <div class="grid gap-5 sm:grid-cols-2">
-                            <div>
-                                <label for="kode_rak" class="block text-xs font-medium text-ink">Kode rak *</label>
-                                <input id="kode_rak" type="text" name="kode_rak" required maxlength="30"
-                                       value="{{ old('kode_rak', $shelf->kode_rak) }}" placeholder="Contoh: A-01"
-                                       class="{{ $input }}">
-                                <p class="mt-2 text-[11px] text-muted">Harus unik untuk setiap rak.</p>
-                                @error('kode_rak') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
-                            </div>
-
-                            <div>
-                                <label for="nama_rak" class="block text-xs font-medium text-ink">Nama rak *</label>
-                                <input id="nama_rak" type="text" name="nama_rak" required maxlength="100"
-                                       value="{{ old('nama_rak', $shelf->nama_rak) }}" placeholder="Contoh: Teknologi"
-                                       class="{{ $input }}">
-                                @error('nama_rak') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
-                            </div>
+                        <div>
+                            <label for="nama_rak" class="block text-xs font-medium text-ink">Nama rak *</label>
+                            <input id="nama_rak" type="text" name="nama_rak" maxlength="100"
+                                   value="{{ old('nama_rak', $shelf->nama_rak) }}" placeholder="Contoh: Novel"
+                                   class="{{ $input }} {{ $errors->has('nama_rak') ? 'border-red-400' : 'border-line' }}">
+                            <p class="mt-2 text-[11px] text-muted">
+                                @if ($edit)
+                                    Kode rak tidak berubah walaupun nama diganti.
+                                @else
+                                    Kode rak dibuat otomatis dari 3 huruf pertama nama, contoh: RAK-NOV-01.
+                                @endif
+                            </p>
+                            @error('nama_rak') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label for="keterangan" class="block text-xs font-medium text-ink">Keterangan</label>
                             <input id="keterangan" type="text" name="keterangan" maxlength="255"
                                    value="{{ old('keterangan', $shelf->keterangan) }}" placeholder="Contoh: Lantai 1, sisi timur"
-                                   class="{{ $input }}">
+                                   class="{{ $input }} {{ $errors->has('keterangan') ? 'border-red-400' : 'border-line' }}">
                             <p class="mt-2 text-[11px] text-muted">Petunjuk lokasi agar mudah ditemukan.</p>
                             @error('keterangan') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
                         </div>
@@ -118,6 +114,12 @@
                         <dt class="text-muted">Status</dt>
                         <dd><x-badge :variant="$edit ? 'info' : 'neutral'">{{ $edit ? 'Tersimpan' : 'Baru' }}</x-badge></dd>
                     </div>
+                    @if ($edit)
+                        <div class="flex justify-between">
+                            <dt class="text-muted">Kode rak</dt>
+                            <dd class="font-semibold text-ink">{{ $shelf->kode_rak }}</dd>
+                        </div>
+                    @endif
                     <div class="flex justify-between">
                         <dt class="text-muted">Jumlah eksemplar</dt>
                         <dd class="font-semibold text-ink">{{ $dipakai }}</dd>
@@ -146,7 +148,10 @@
                     </div>
 
                     <form method="POST" action="{{ route('admin.rak.destroy', $shelf) }}" class="mt-4"
-                          onsubmit="return confirm('Hapus rak &quot;{{ addslashes($shelf->nama_rak) }}&quot;?')">
+                          data-konfirmasi
+                          data-judul="Hapus rak ini?"
+                          data-pesan="“{{ $shelf->kode_rak }} • {{ $shelf->nama_rak }}” akan dihapus permanen."
+                          data-tombol="Ya, hapus">
                         @csrf @method('DELETE')
                         <x-button type="submit" variant="danger" :disabled="$dipakai > 0">Hapus rak buku</x-button>
                     </form>

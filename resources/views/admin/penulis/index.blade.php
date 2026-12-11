@@ -41,37 +41,50 @@
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
                     </tr>
                 </thead>
+                
                 <tbody>
                     @forelse ($authors as $a)
                         <tr style="height: 56px; border-bottom: 1px solid #E2E8F0;">
                             <td class="font-semibold text-ink" style="padding: 0 16px;">
                                 {{ $a->nama_penulis }}
+
                                 @if ($a->trashed())
                                     <x-badge variant="neutral" class="ml-2">Diarsipkan</x-badge>
                                 @endif
+
+                                <p class="mt-0.5 text-[11px] font-normal text-muted">
+                                    {{ \Illuminate\Support\Str::limit($a->biografi, 70) ?: 'Belum ada biografi' }}
+                                </p>
                             </td>
-                            <td class="text-muted" style="padding: 0 16px;">{{ $a->kode }}</td>
+
+                            <td class="text-muted" style="padding: 0 16px;">
+                                {{ $a->id }}
+                            </td>
+
                             <td style="padding: 0 16px;">
                                 @if ($a->trashed())
                                     <form method="POST" action="{{ route('admin.penulis.restore', $a) }}" data-konfirmasi
-                                        data-judul="Pulihkan penulis ini?"
-                                        data-pesan="“{{ $a->nama_penulis }}” akan aktif kembali." data-ikon="question"
+                                        data-judul="Pulihkan penulis ini?" data-pesan="Penulis akan aktif kembali."
                                         data-tombol="Ya, pulihkan">
-                                        @csrf @method('PATCH')
+                                        @csrf
+                                        @method('PATCH')
                                         <button type="submit"
-                                            class="cursor-pointer text-xs font-semibold text-brand hover:underline">Pulihkan</button>
+                                            class="cursor-pointer text-xs font-semibold text-brand hover:underline">
+                                            Pulihkan
+                                        </button>
                                     </form>
                                 @else
                                     <div class="flex items-center" style="gap: 14px;">
-                                        <a href="{{ route('admin.penulis.edit', $a) }}" title="Edit" class="cursor-pointer text-brand hover:text-blue-800"
-                                            class="text-brand hover:text-blue-800">
+                                        <a href="{{ route('admin.penulis.edit', $a) }}"
+                                            class="text-brand hover:text-blue-800" title="Edit">
                                             <x-lucide-pencil class="size-5" />
                                         </a>
+
                                         <form method="POST" action="{{ route('admin.penulis.destroy', $a) }}"
                                             data-konfirmasi data-judul="Arsipkan penulis ini?"
-                                            data-pesan="“{{ $a->nama_penulis }}” akan diarsipkan dan bisa dipulihkan lewat filter Diarsipkan."
-                                            data-tombol="Ya, arsipkan">
-                                            @csrf @method('DELETE')
+                                            data-pesan="Penulis akan diarsipkan." data-tombol="Ya, arsipkan">
+                                            @csrf
+                                            @method('DELETE')
                                             <button type="submit" title="Arsipkan"
                                                 class="flex cursor-pointer text-red-600 hover:text-red-800">
                                                 <x-lucide-trash-2 class="size-5" />
@@ -89,12 +102,13 @@
                                     {{ $arsip ? 'Tidak ada penulis yang diarsipkan' : 'Belum ada penulis' }}
                                 </p>
                                 <p class="mt-1 text-xs text-muted">
-                                    {{ request('q') ? 'Tidak ada penulis yang cocok dengan pencarian.' : ($arsip ? '' : 'Klik "Tambah penulis" untuk memulai.') }}
+                                    {{ request('q') ? 'Tidak ada penulis yang cocok dengan pencarian.' : 'Klik "Tambah penulis" untuk memulai.' }}
                                 </p>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
+
             </table>
         </div>
 

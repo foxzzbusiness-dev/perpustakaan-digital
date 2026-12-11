@@ -36,7 +36,7 @@
         <div class="flex flex-wrap gap-3">
             <x-button variant="secondary" :href="route('admin.buku.index')">
                 <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke data buku
-            </x-button>      
+            </x-button>
         </div>
 
         @if ($errors->any())
@@ -63,10 +63,10 @@
                         </div>
 
                         <div>
-                            <label class="{{ $label }}">ISBN *</label>
+                            <label for="isbn" class="{{ $label }}">ISBN</label>
                             <input type="text" name="isbn" value="{{ old('isbn', $book->isbn) }}"
-                                class="{{ $input }}" required>
-                            <p class="mt-1 text-[11px] text-muted">Gunakan ISBN unik untuk setiap buku.</p>
+                                class="{{ $input }}">
+                            <p class="mt-1 text-[11px] text-muted">Gunakan ISBN unik untuk setiap buku. (Opsional)</p>
                             @error('isbn')
                                 <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>
                             @enderror
@@ -218,7 +218,11 @@
                                         <input type="checkbox" name="penulis[]" value="{{ $a->id }}"
                                             class="size-4 rounded border-line text-brand focus:ring-brand"
                                             @checked(in_array($a->id, $penulisTerpilih))>
-                                        {{ $a->nama_penulis }}
+                                        <span class="text-sm text-ink">{{ $a->nama_penulis }}</span>
+                                        @if ($a->biografi)
+                                            <span
+                                                class="block text-[11px] text-muted">{{ \Illuminate\Support\Str::limit($a->biografi, 45) }}</span>
+                                        @endif
                                     </label>
                                 @empty
                                     <p class="px-2 py-1.5 text-xs text-muted">Belum ada data penulis.</p>

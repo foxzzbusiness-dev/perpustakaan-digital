@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['nama_penulis'])]
+#[Fillable(['nama_penulis', 'biografi'])]
 class Author extends Model
 {
     use SoftDeletes;

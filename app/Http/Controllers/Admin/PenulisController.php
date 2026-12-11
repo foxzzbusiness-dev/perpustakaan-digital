@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\Gate;
 use App\Http\Controllers\Controller;
 use App\Models\Author;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class PenulisController extends Controller
@@ -15,9 +15,13 @@ class PenulisController extends Controller
         $arsip = $request->status === 'arsip' && Gate::allows('admin');
 
         $authors = Author::query()
-            ->when($arsip, fn($q) => $q->onlyTrashed())
-            ->when($request->q, fn($q, $kata) => $q->where('nama_penulis', 'like', "%{$kata}%"))
+            ->when($arsip, fn ($q) => $q->onlyTrashed())
+            ->when($request->q, fn ($q, $kata) => $q->where(function ($w) use ($kata) {
+                $w->where('nama_penulis', 'like', "%{$kata}%")
+                  ->orWhere('biografi', 'like', "%{$kata}%");
+            }))
             ->orderBy('nama_penulis')
+            ->orderBy('id')
             ->paginate(6)
             ->withQueryString();
 
@@ -76,23 +80,39 @@ class PenulisController extends Controller
 
     private function validated(Request $request, ?Author $author = null): array
     {
-        // Rapikan spasi: hapus spasi di awal/akhir dan ubah spasi ganda jadi satu
+        // Rapikan spasi pada nama, dan rapikan biografi
         $request->merge([
             'nama_penulis' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nama_penulis'))),
+            'biografi'     => trim((string) $request->input('biografi')),
         ]);
 
+        $nama = $request->input('nama_penulis');
+
+        // Apakah sudah ada penulis lain dengan nama yang sama (termasuk yang diarsipkan)?
+        $namaKembar = $nama !== '' && Author::withTrashed()
+            ->where('nama_penulis', $nama)
+            ->when($author, fn ($q) => $q->where('id', '!=', $author->id))
+            ->exists();
+
         return $request->validate([
-            'nama_penulis' => [
-                'required',
+            // Nama boleh sama dengan penulis lain
+            'nama_penulis' => ['required', 'string', 'max:150'],
+
+            // Biografi wajib kalau nama kembar, supaya bisa dibedakan
+            'biografi' => [
+                Rule::requiredIf($namaKembar),
+                'nullable',
                 'string',
-                'max:150',
-                Rule::unique('authors', 'nama_penulis')->ignore($author?->id),
+                'max:1000',
             ],
         ], [
             'nama_penulis.required' => 'Nama penulis belum diisi.',
             'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
             'nama_penulis.max'      => 'Nama penulis maksimal 150 karakter.',
-            'nama_penulis.unique'   => 'Nama penulis ini sudah ada (mungkin berada di arsip).',
+
+            'biografi.required' => 'Sudah ada penulis dengan nama yang sama. Isi biografi singkat untuk membedakannya.',
+            'biografi.string'   => 'Biografi harus berupa teks.',
+            'biografi.max'      => 'Biografi maksimal 1000 karakter.',
         ]);
     }
 }

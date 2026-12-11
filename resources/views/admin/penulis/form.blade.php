@@ -3,7 +3,8 @@
 @php
     $edit = $author->exists;
     $judulHalaman = $edit ? 'Edit penulis' : 'Form penulis';
-    $dipakai = $edit ? (int) $author->books_count : 0;
+    $jumlahBuku = $edit ? (int) $author->books_count : 0;
+    $input = 'mt-2 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
 @endphp
 
 @section('title', $judulHalaman)
@@ -31,7 +32,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-3">
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
-            <form id="penulis-form" method="POST" novalidate
+            <form method="POST" novalidate
                   action="{{ $edit ? route('admin.penulis.update', $author) : route('admin.penulis.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif
@@ -47,17 +48,30 @@
                         </div>
                     </div>
 
-                    <div class="mt-6">
-                        <label for="nama_penulis" class="block text-xs font-medium text-ink">Nama penulis *</label>
-                        <input id="nama_penulis" type="text" name="nama_penulis" required maxlength="150"
-                               value="{{ old('nama_penulis', $author->nama_penulis) }}"
-                               placeholder="Contoh: Andrea Hirata"
-                               class="mt-2 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20">
-                        <p class="mt-2 text-[11px] text-muted">Tulis nama lengkap sesuai yang tercetak pada buku.</p>
-                        @error('nama_penulis') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
+                    {{-- space-y-6 memberi jarak antara kolom nama dan biografi --}}
+                    <div class="mt-6 space-y-6">
+                        <div>
+                            <label for="nama_penulis" class="block text-xs font-medium text-ink">Nama penulis *</label>
+                            <input id="nama_penulis" type="text" name="nama_penulis" maxlength="150"
+                                   value="{{ old('nama_penulis', $author->nama_penulis) }}" placeholder="Contoh: Andrea Hirata"
+                                   class="{{ $input }} h-10 {{ $errors->has('nama_penulis') ? 'border-red-400' : 'border-line' }}">
+                            <p class="mt-2 text-[11px] text-muted">Tulis nama lengkap sesuai yang tercetak pada buku.</p>
+                            @error('nama_penulis') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="biografi" class="block text-xs font-medium text-ink">Biografi singkat</label>
+                            <textarea id="biografi" name="biografi" rows="4" maxlength="1000"
+                                      placeholder="Contoh: Penulis novel asal Belitung, lahir 1967."
+                                      class="{{ $input }} py-2.5 {{ $errors->has('biografi') ? 'border-red-400' : 'border-line' }}">{{ old('biografi', $author->biografi) }}</textarea>
+                            <p class="mt-2 text-[11px] text-muted">
+                                Opsional. Wajib diisi kalau nama penulis sama dengan penulis lain, untuk membedakan keduanya.
+                            </p>
+                            @error('biografi') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
+                        </div>
                     </div>
 
-                    <div class="mt-6 flex gap-3">
+                    <div class="mt-8 flex gap-3">
                         <x-button type="submit">Simpan penulis</x-button>
                         <x-button variant="secondary" :href="route('admin.penulis.index')">Batal</x-button>
                     </div>
@@ -70,18 +84,15 @@
 
                     @forelse ($books as $b)
                         <div class="flex items-center justify-between gap-3 py-3 {{ ! $loop->last ? 'border-b border-line' : '' }} {{ $loop->first ? 'mt-3' : '' }}">
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-medium text-ink">{{ $b->judul }}</p>
-                                <p class="mt-0.5 text-[11px] text-muted">{{ $b->isbn }}</p>
-                            </div>
-                            <a href="{{ route('admin.buku.edit', $b) }}" class="shrink-0 text-xs font-medium text-brand hover:underline">Lihat</a>
+                            <p class="truncate text-sm font-medium text-ink">{{ $b->judul }}</p>
+                            <span class="shrink-0 text-[11px] text-muted">{{ $b->tahun_terbit ?? '-' }}</span>
                         </div>
                     @empty
-                        <p class="mt-3 text-xs text-muted">Belum ada buku yang terhubung dengan penulis ini.</p>
+                        <p class="mt-3 text-xs text-muted">Belum ada buku untuk penulis ini.</p>
                     @endforelse
 
-                    @if ($dipakai > $books->count())
-                        <p class="mt-3 text-[11px] text-muted">Dan {{ $dipakai - $books->count() }} buku lainnya.</p>
+                    @if ($jumlahBuku > $books->count())
+                        <p class="mt-3 text-[11px] text-muted">Dan {{ $jumlahBuku - $books->count() }} buku lainnya.</p>
                     @endif
                 </section>
             @endif
@@ -95,22 +106,16 @@
                 <dl class="mt-4 space-y-3 text-xs">
                     <div class="flex justify-between">
                         <dt class="text-muted">ID</dt>
-                        <dd class="font-medium text-ink">{{ $edit ? $author->kode : 'Dibuat otomatis' }}</dd>
+                        <dd class="font-semibold text-ink">{{ $edit ? $author->id : 'Dibuat otomatis' }}</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-muted">Status</dt>
-                        <dd><x-badge :variant="$edit ? 'info' : 'neutral'">{{ $edit ? 'Aktif' : 'Baru' }}</x-badge></dd>
+                        <dd><x-badge :variant="$edit ? 'info' : 'neutral'">{{ $edit ? 'Tersimpan' : 'Baru' }}</x-badge></dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-muted">Jumlah buku</dt>
-                        <dd class="font-semibold text-ink">{{ $dipakai }} buku</dd>
+                        <dd class="font-semibold text-ink">{{ $jumlahBuku }} buku</dd>
                     </div>
-                    @if ($edit && $author->created_at)
-                        <div class="flex justify-between">
-                            <dt class="text-muted">Dibuat</dt>
-                            <dd class="font-medium text-ink">{{ $author->created_at->isoFormat('D MMM YYYY') }}</dd>
-                        </div>
-                    @endif
                 </dl>
             </section>
 
@@ -120,14 +125,14 @@
 
                     <div class="mt-4 flex gap-3 rounded-xl bg-surface p-4 text-[11px] leading-snug text-muted">
                         <x-lucide-info class="size-5 shrink-0 text-brand" />
-                        <p>
-                            Penulis yang diarsipkan disembunyikan dari pilihan di form buku, tetapi datanya
-                            tidak hilang dan bisa dipulihkan dari filter Diarsipkan.
-                        </p>
+                        <p>Penulis yang diarsipkan tidak muncul di form buku, tapi bisa dipulihkan lewat filter Diarsipkan.</p>
                     </div>
 
                     <form method="POST" action="{{ route('admin.penulis.destroy', $author) }}" class="mt-4"
-                          onsubmit="return confirm('Arsipkan penulis &quot;{{ addslashes($author->nama_penulis) }}&quot;?')">
+                          data-konfirmasi
+                          data-judul="Arsipkan penulis ini?"
+                          data-pesan="“{{ $author->nama_penulis }}” akan diarsipkan dan bisa dipulihkan lewat filter Diarsipkan."
+                          data-tombol="Ya, arsipkan">
                         @csrf @method('DELETE')
                         <x-button type="submit" variant="danger">Arsipkan penulis</x-button>
                     </form>

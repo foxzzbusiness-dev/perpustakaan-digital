@@ -23,6 +23,7 @@ class BukuController extends Controller
         $arsip = $request->status === 'arsip';
 
         $books = Book::with(['categories', 'publisher'])
+            ->withCount('copies')
             ->when($arsip, fn($q) => $q->onlyTrashed())
             ->when($request->q, function ($query, $q) {
                 $query->where(function ($w) use ($q) {
@@ -170,17 +171,17 @@ class BukuController extends Controller
 
     private function validated(Request $request, ?Book $book = null): array
     {
+        $request->merge(['isbn' => trim((string) $request->input('isbn')) ?: null]);
         $v = $request->validate([
             'judul' => ['required', 'string', 'max:200'],
             'isbn'  => [
-                'required',
+                'nullable',
                 'string',
                 'max:20',
                 'regex:/^[0-9Xx\-\s]+$/',
                 function ($attribute, $value, $fail) {
                     $digits = preg_replace('/[\s\-]/', '', $value);
 
-                    // ISBN-13: 13 angka. ISBN-10: 9 angka + angka/X
                     if (! preg_match('/^(\d{13}|\d{9}[\dXx])$/', $digits)) {
                         $fail('ISBN harus terdiri dari 10 atau 13 digit.');
                     }
