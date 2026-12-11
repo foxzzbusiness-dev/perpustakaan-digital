@@ -29,8 +29,8 @@
     </div>
 
     <div class="flex flex-wrap gap-3">
-        <x-button variant="secondary" :href="route('admin.eksemplar.index')">
-            <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke eksemplar
+        <x-button variant="secondary" :href="route('admin.buku.index')">
+            <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke buku
         </x-button>
     </div>
 
@@ -231,7 +231,7 @@
 
                     <div class="mt-6 flex gap-3">
                         <x-button type="submit">Simpan eksemplar</x-button>
-                        <x-button variant="secondary" :href="route('admin.eksemplar.index')">Batal</x-button>
+                        <x-button variant="secondary" :href="route('admin.buku.index')">Batal</x-button>
                     </div>
                 </section>
             </form>
@@ -297,171 +297,169 @@
     </div>
 
 
-<script>
-    const pilihBuku = document.getElementById('book_id');
-    const previewBuku = document.getElementById('preview-buku');
+    <script>
+        const pilihBuku = document.getElementById('book_id');
+        const previewBuku = document.getElementById('preview-buku');
 
-    const pad = (nomor) => String(nomor).padStart(3, '0');
+        const pad = (nomor) => String(nomor).padStart(3, '0');
 
-    // Data barcode dari Laravel.
-    const awalanBuku = @json($awalanBuku);
-    const maksPerAwalan = @json($maksPerAwalan);
+        // Data barcode dari Laravel.
+        const awalanBuku = @json($awalanBuku);
+        const maksPerAwalan = @json($maksPerAwalan);
 
-    // ==========================================
-    // 1. PREVIEW IDENTITAS BUKU
-    // ==========================================
+        // ==========================================
+        // 1. PREVIEW IDENTITAS BUKU
+        // ==========================================
 
-    function perbaruiIdentitasBuku() {
-        const option = pilihBuku.options[pilihBuku.selectedIndex];
+        function perbaruiIdentitasBuku() {
+            const option = pilihBuku.options[pilihBuku.selectedIndex];
 
-        if (!pilihBuku.value || !option) {
-            previewBuku.classList.add('hidden');
-            return;
-        }
-
-        const data = option.dataset;
-
-        document.getElementById('preview-judul').textContent =
-            data.judul || '-';
-
-        document.getElementById('preview-kode').textContent =
-            data.kode || '-';
-
-        document.getElementById('preview-penulis').textContent =
-            data.penulis || '-';
-
-        document.getElementById('preview-penerbit').textContent =
-            data.penerbit || '-';
-
-        document.getElementById('preview-tahun').textContent =
-            data.tahun || '-';
-
-        document.getElementById('preview-isbn').textContent =
-            data.isbn || '-';
-
-        previewBuku.classList.remove('hidden');
-    }
-
-    // ==========================================
-    // 2. MODE TAMBAH EKSEMPLAR
-    // ==========================================
-
-    @unless ($edit)
-
-        const inputAwalan = document.getElementById('awalan');
-        const inputJumlah = document.getElementById('jumlah');
-        const pratinjau = document.getElementById('pratinjau');
-
-        function perbaruiBarcodeTambah() {
-            const bookId = pilihBuku.value;
-            const jumlah = parseInt(inputJumlah.value, 10);
-
-            // Ambil awalan berdasarkan buku yang dipilih.
-            const awalan = awalanBuku[bookId] || '';
-
-            inputAwalan.value = awalan;
-
-            if (!bookId || !awalan || !jumlah || jumlah < 1) {
-                pratinjau.textContent =
-                    'Pilih buku dan masukkan jumlah eksemplar untuk melihat preview barcode.';
+            if (!pilihBuku.value || !option) {
+                previewBuku.classList.add('hidden');
                 return;
             }
 
-            // Nomor terakhir untuk awalan tersebut.
-            const nomorTerakhir = Number(maksPerAwalan[awalan] || 0);
+            const data = option.dataset;
 
-            const nomorMulai = nomorTerakhir + 1;
-            const nomorAkhir = nomorMulai + jumlah - 1;
+            document.getElementById('preview-judul').textContent =
+                data.judul || '-';
 
-            const kodePertama = `${awalan}-${pad(nomorMulai)}`;
-            const kodeTerakhir = `${awalan}-${pad(nomorAkhir)}`;
+            document.getElementById('preview-kode').textContent =
+                data.kode || '-';
 
-            if (jumlah === 1) {
-                pratinjau.textContent =
-                    `Akan dibuat barcode: ${kodePertama}`;
-            } else {
-                pratinjau.textContent =
-                    `Akan dibuat ${jumlah} eksemplar: ${kodePertama} sampai ${kodeTerakhir}`;
-            }
+            document.getElementById('preview-penulis').textContent =
+                data.penulis || '-';
 
-            if (nomorTerakhir > 0) {
-                pratinjau.textContent +=
-                    `. Nomor terakhir yang sudah digunakan: ${awalan}-${pad(nomorTerakhir)}`;
-            }
+            document.getElementById('preview-penerbit').textContent =
+                data.penerbit || '-';
+
+            document.getElementById('preview-tahun').textContent =
+                data.tahun || '-';
+
+            document.getElementById('preview-isbn').textContent =
+                data.isbn || '-';
+
+            previewBuku.classList.remove('hidden');
         }
 
-        pilihBuku.addEventListener('change', function () {
-            perbaruiIdentitasBuku();
+        // ==========================================
+        // 2. MODE TAMBAH EKSEMPLAR
+        // ==========================================
+
+        @unless ($edit)
+
+            const inputAwalan = document.getElementById('awalan');
+            const inputJumlah = document.getElementById('jumlah');
+            const pratinjau = document.getElementById('pratinjau');
+
+            function perbaruiBarcodeTambah() {
+                const bookId = pilihBuku.value;
+                const jumlah = parseInt(inputJumlah.value, 10);
+
+                // Ambil awalan berdasarkan buku yang dipilih.
+                const awalan = awalanBuku[bookId] || '';
+
+                inputAwalan.value = awalan;
+
+                if (!bookId || !awalan || !jumlah || jumlah < 1) {
+                    pratinjau.textContent =
+                        'Pilih buku dan masukkan jumlah eksemplar untuk melihat preview barcode.';
+                    return;
+                }
+
+                // Nomor terakhir untuk awalan tersebut.
+                const nomorTerakhir = Number(maksPerAwalan[awalan] || 0);
+
+                const nomorMulai = nomorTerakhir + 1;
+                const nomorAkhir = nomorMulai + jumlah - 1;
+
+                const kodePertama = `${awalan}-${pad(nomorMulai)}`;
+                const kodeTerakhir = `${awalan}-${pad(nomorAkhir)}`;
+
+                if (jumlah === 1) {
+                    pratinjau.textContent =
+                        `Akan dibuat barcode: ${kodePertama}`;
+                } else {
+                    pratinjau.textContent =
+                        `Akan dibuat ${jumlah} eksemplar: ${kodePertama} sampai ${kodeTerakhir}`;
+                }
+
+                if (nomorTerakhir > 0) {
+                    pratinjau.textContent +=
+                        `. Nomor terakhir yang sudah digunakan: ${awalan}-${pad(nomorTerakhir)}`;
+                }
+            }
+
+            pilihBuku.addEventListener('change', function() {
+                perbaruiIdentitasBuku();
+                perbaruiBarcodeTambah();
+            });
+
+            inputJumlah.addEventListener('input', perbaruiBarcodeTambah);
+
+            // Pulihkan preview ketika halaman dibuka kembali.
             perbaruiBarcodeTambah();
-        });
-
-        inputJumlah.addEventListener('input', perbaruiBarcodeTambah);
-
-        // Pulihkan preview ketika halaman dibuka kembali.
-        perbaruiBarcodeTambah();
-
-    @endunless
+        @endunless
 
 
-    // ==========================================
-    // 3. MODE EDIT EKSEMPLAR
-    // ==========================================
+        // ==========================================
+        // 3. MODE EDIT EKSEMPLAR
+        // ==========================================
 
-    @if ($edit)
+        @if ($edit)
 
-        const inputBarcode = document.getElementById('kode_barcode');
+            const inputBarcode = document.getElementById('kode_barcode');
 
-        const barcodeLama = @json($copy->kode_barcode);
-        const bookIdLama = String(@json($copy->book_id));
+            const barcodeLama = @json($copy->kode_barcode);
+            const bookIdLama = String(@json($copy->book_id));
 
-        function perbaruiBarcodeEdit() {
-            const bookId = String(pilihBuku.value);
+            function perbaruiBarcodeEdit() {
+                const bookId = String(pilihBuku.value);
 
-            if (!bookId || !pilihBuku.value) {
-                inputBarcode.value = '';
-                return;
+                if (!bookId || !pilihBuku.value) {
+                    inputBarcode.value = '';
+                    return;
+                }
+
+                // Jika buku tidak diganti, pertahankan barcode lama.
+                if (bookId === bookIdLama) {
+                    inputBarcode.value = barcodeLama;
+                    return;
+                }
+
+                // Ambil awalan dari buku tujuan.
+                const awalan = awalanBuku[bookId] || '';
+
+                if (!awalan) {
+                    inputBarcode.value = '';
+                    return;
+                }
+
+                // Cari nomor terakhir yang sudah digunakan.
+                const nomorTerakhir = Number(maksPerAwalan[awalan] || 0);
+
+                // Nomor berikutnya otomatis.
+                const nomorBerikutnya = nomorTerakhir + 1;
+
+                inputBarcode.value =
+                    `${awalan}-${pad(nomorBerikutnya)}`;
             }
 
-            // Jika buku tidak diganti, pertahankan barcode lama.
-            if (bookId === bookIdLama) {
-                inputBarcode.value = barcodeLama;
-                return;
-            }
+            pilihBuku.addEventListener('change', function() {
+                perbaruiIdentitasBuku();
+                perbaruiBarcodeEdit();
+            });
 
-            // Ambil awalan dari buku tujuan.
-            const awalan = awalanBuku[bookId] || '';
-
-            if (!awalan) {
-                inputBarcode.value = '';
-                return;
-            }
-
-            // Cari nomor terakhir yang sudah digunakan.
-            const nomorTerakhir = Number(maksPerAwalan[awalan] || 0);
-
-            // Nomor berikutnya otomatis.
-            const nomorBerikutnya = nomorTerakhir + 1;
-
-            inputBarcode.value =
-                `${awalan}-${pad(nomorBerikutnya)}`;
-        }
-
-        pilihBuku.addEventListener('change', function () {
-            perbaruiIdentitasBuku();
+            // Preview ketika halaman edit pertama kali dibuka.
             perbaruiBarcodeEdit();
-        });
-
-        // Preview ketika halaman edit pertama kali dibuka.
-        perbaruiBarcodeEdit();
-
-    @endif
+        @endif
 
 
-    // ==========================================
-    // 4. INISIALISASI HALAMAN
-    // ==========================================
+        // ==========================================
+        // 4. INISIALISASI HALAMAN
+        // ==========================================
 
-    perbaruiIdentitasBuku();
-</script>
+        perbaruiIdentitasBuku();
+    </script>
 
 @endsection
