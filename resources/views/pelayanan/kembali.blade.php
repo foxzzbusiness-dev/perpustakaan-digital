@@ -1,4 +1,4 @@
-@extends('layouts.petugas')
+@extends($layout)
 
 @php
     $rp = fn ($n) => 'Rp' . number_format($n, 0, ',', '.');
@@ -14,7 +14,7 @@
         <p class="mt-2 text-sm text-muted">{{ $borrowing->kode_transaksi }} &bull; {{ $borrowing->member?->user?->nama_lengkap }} ({{ $borrowing->member?->nomor_kartu_anggota }})</p>
     </div>
 
-    <form method="POST" action="{{ route('petugas.pelayanan.proses', $borrowing) }}" class="max-w-3xl rounded-xl border border-line bg-white p-6">
+    <form method="POST" action="{{ route($awalan . '.pelayanan.proses', $borrowing) }}" class="max-w-3xl rounded-xl border border-line bg-white p-6">
         @csrf
 
         <dl class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
@@ -54,7 +54,7 @@
 
         <div class="mt-4 flex gap-3">
             <x-button type="submit">Simpan pengembalian</x-button>
-            <x-button variant="secondary" :href="route('petugas.pelayanan.index')">Batal</x-button>
+            <x-button variant="secondary" :href="route($awalan . '.pelayanan.index')">Batal</x-button>
         </div>
     </form>
 @endsection
