@@ -35,9 +35,9 @@
             <table class="w-full text-left text-xs" style="min-width: 460px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">No</th>
+                        <th class="font-medium" style="padding: 10px 16px; width: 100%;">Nama
                             penulis</th>
-                        <th class="font-medium" style="padding: 10px 16px; width: 25%;">ID</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
                     </tr>
                 </thead>
@@ -45,6 +45,7 @@
                 <tbody>
                     @forelse ($authors as $a)
                         <tr style="height: 56px; border-bottom: 1px solid #E2E8F0;">
+                            <td class="text-muted" style="padding: 0 16px;">{{ $loop->iteration }}</td>
                             <td class="font-semibold text-ink" style="padding: 0 16px;">
                                 {{ $a->nama_penulis }}
 
@@ -55,10 +56,6 @@
                                 <p class="mt-0.5 text-[11px] font-normal text-muted">
                                     {{ \Illuminate\Support\Str::limit($a->biografi, 70) ?: 'Belum ada biografi' }}
                                 </p>
-                            </td>
-
-                            <td class="text-muted" style="padding: 0 16px;">
-                                {{ $a->id }}
                             </td>
 
                             <td style="padding: 0 16px;">

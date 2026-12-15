@@ -30,7 +30,8 @@
             <table class="w-full text-left text-xs" style="min-width: 560px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 38%;">Kode /
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">No</th>
+                        <th class="font-medium" style="padding: 10px 16px; width: 38%;">Kode /
                             nama rak</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 34%;">Keterangan</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 14%;">Eksemplar</th>
@@ -40,6 +41,7 @@
                 <tbody>
                     @forelse ($shelves as $s)
                         <tr style="height: 56px; border-bottom: 1px solid #E2E8F0;">
+                            <td class="text-muted" style="padding: 0 16px;">{{ $loop->iteration }}</td>
                             <td class="font-semibold text-ink" style="padding: 0 16px;">
                                 {{ $s->kode_rak }} &bull; {{ $s->nama_rak }}
                             </td>

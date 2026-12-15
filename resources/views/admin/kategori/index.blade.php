@@ -30,7 +30,8 @@
             <table class="w-full text-left text-xs" style="min-width: 460px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">No</th>
+                        <th class="font-medium" style="padding: 10px 16px; width: 50%;">Nama
                             kategori</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 30%;">Jumlah buku</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
@@ -39,6 +40,7 @@
                 <tbody>
                     @forelse ($categories as $c)
                         <tr style="height: 56px; border-bottom: 1px solid #E2E8F0;">
+                            <td class="text-muted" style="padding: 0 16px;">{{ $loop->iteration }}</td>
                             <td class="font-semibold text-ink" style="padding: 0 16px;">{{ $c->nama_kategori }}</td>
                             <td class="text-muted" style="padding: 0 16px;">
                                 {{ number_format($c->books_count, 0, ',', '.') }} buku</td>

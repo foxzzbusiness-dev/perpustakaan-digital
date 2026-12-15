@@ -36,7 +36,8 @@
             <table class="w-full text-left text-xs" style="min-width: 600px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 42%;">Nama
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">No</th>
+                        <th class="font-medium" style="padding: 10px 16px; width: 42%;">Nama
                             file / buku</th>
                         <th class="font-medium" style="padding: 10px 16px;">Format</th>
                         <th class="font-medium" style="padding: 10px 16px;">Ukuran</th>
@@ -46,6 +47,7 @@
                 <tbody>
                     @forelse ($files as $f)
                         <tr style="height: 60px; border-bottom: 1px solid #E2E8F0;">
+                            <td class="text-muted" style="padding: 0 16px;">{{ $loop->iteration }}</td>
                             <td style="padding: 8px 16px;">
                                 <p class="font-semibold text-ink">{{ $f->nama_file }}</p>
                                 <p class="mt-0.5 text-[11px] text-muted">{{ $f->book?->judul ?? '-' }}</p>

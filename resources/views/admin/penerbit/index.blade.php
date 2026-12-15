@@ -35,7 +35,8 @@
             <table class="w-full text-left text-xs" style="min-width: 460px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
-                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px; width: 50%;">Nama
+                        <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">No</th>
+                        <th class="font-medium" style="padding: 10px 16px; width: 50%;">Nama
                             penerbit</th>
                         <th class="font-medium" style="padding: 10px 16px; width: 25%;">Jumlah buku</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
@@ -44,6 +45,7 @@
                 <tbody>
                     @forelse ($publishers as $p)
                         <tr style="height: 56px; border-bottom: 1px solid #E2E8F0;">
+                            <td class="text-muted" style="padding: 0 16px;">{{ $loop->iteration }}</td>
                             <td class="font-semibold text-ink" style="padding: 0 16px;">
                                 {{ $p->nama_penerbit }}
                                 @if ($p->trashed())
