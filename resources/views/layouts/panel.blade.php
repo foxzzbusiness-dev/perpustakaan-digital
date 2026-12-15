@@ -4,19 +4,41 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Dashboard') · Pustaka Petugas</title>
+    <title>@yield('title', 'Dashboard') · Pustaka Digital</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body>
     @php
-        $menu = [
-            ['Dashboard', 'petugas.dashboard', 'layout-grid'],
-            ['Data Buku', 'petugas.buku.index', 'book-open'],
-            ['Eksemplar', 'petugas.eksemplar.index', 'barcode'],
-            ['Data Anggota', 'petugas.anggota.index', 'users'],
-            ['Pelayanan', 'petugas.pelayanan.index', 'clipboard-list'],
-        ];
+        $user = auth()->user();
+        $peran = $user->role?->nama_role === 'admin' ? 'admin' : 'petugas';
+        $admin = $peran === 'admin';
+        $labelPeran = ucfirst($peran);
+
+        // [label, route, ikon, pola route yang membuat menu menyala]
+        $menu = $admin
+            ? [
+                ['Dashboard', 'admin.dashboard', 'layout-grid', ['admin.dashboard']],
+                ['Data Buku', 'admin.buku.index', 'book-open', ['admin.buku.*', 'admin.eksemplar.*']],
+                ['Kategori', 'admin.kategori.index', 'tag', ['admin.kategori.*']],
+                ['Penulis', 'admin.penulis.index', 'pencil', ['admin.penulis.*']],
+                ['Penerbit', 'admin.penerbit.index', 'building-2', ['admin.penerbit.*']],
+                ['Rak Buku', 'admin.rak.index', 'library', ['admin.rak.*']],
+                ['File Digital', 'admin.file.index', 'file-text', ['admin.file.*']],
+                ['Data Anggota', 'admin.anggota.index', 'users', ['admin.anggota.*']],
+                ['Data Petugas', 'admin.petugas.index', 'circle-user-round', ['admin.petugas.*']],
+                ['Layanan', 'admin.pelayanan.index', 'clipboard-list', ['admin.pelayanan.*']],
+                ['Laporan', 'admin.laporan.index', 'chart-column', ['admin.laporan.*']],
+                ['Riwayat Aktivitas', 'admin.riwayat.index', 'clock', ['admin.riwayat.*']],
+            ]
+            : [
+                ['Dashboard', 'petugas.dashboard', 'layout-grid', ['petugas.dashboard']],
+                ['Data Buku', 'petugas.buku.index', 'book-open', ['petugas.buku.*']],
+                ['Eksemplar', 'petugas.eksemplar.index', 'barcode', ['petugas.eksemplar.*']],
+                ['Data Anggota', 'petugas.anggota.index', 'users', ['petugas.anggota.*']],
+                ['Pelayanan', 'petugas.pelayanan.index', 'clipboard-list', ['petugas.pelayanan.*']],
+            ];
     @endphp
 
     <div id="overlay" class="fixed inset-0 z-30 hidden bg-ink/50 md:hidden"></div>
@@ -27,22 +49,17 @@
             <x-lucide-book-open class="size-5 shrink-0" />
             <div class="md:hidden lg:block">
                 <p class="text-sm font-bold leading-none">Pustaka Digital</p>
-                <p class="mt-1 text-[10px] uppercase tracking-wider text-white/50">Sistem Perpustakaan</p>
+                <p class="mt-1 text-[10px] uppercase tracking-wider text-white/50">Ruang {{ $labelPeran }}</p>
             </div>
         </div>
 
-        <p class="px-6 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40 md:hidden lg:block">
-            Petugas</p>
-
         <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-            @foreach ($menu as [$label, $rute, $ikon])
+            @foreach ($menu as [$label, $rute, $ikon, $pola])
                 @php
-                    $aktif =
-                        $rute === 'petugas.dashboard'
-                            ? request()->routeIs($rute)
-                            : request()->routeIs(\Illuminate\Support\Str::beforeLast($rute, '.') . '.*');
+                    $aktif = request()->routeIs(...$pola);
+                    $url = Route::has($rute) ? route($rute) : '#';
                 @endphp
-                <a href="{{ route($rute) }}" title="{{ $label }}"
+                <a href="{{ $url }}" title="{{ $label }}"
                     class="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition md:justify-center md:px-0 lg:justify-start lg:px-3
                       {{ $aktif ? 'bg-brand text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
                     <x-dynamic-component :component="'lucide-' . $ikon" class="size-5 shrink-0" />
@@ -53,7 +70,7 @@
 
         <div class="space-y-3 p-3">
             <div class="hidden rounded-xl bg-white/10 p-3 lg:block">
-                <p class="text-xs font-semibold">Akses petugas</p>
+                <p class="text-xs font-semibold">Akses {{ $peran }}</p>
                 <p class="mt-1 text-[11px] leading-snug text-white/60">Kelola koleksi, layani pembaca.</p>
             </div>
 
@@ -76,32 +93,32 @@
                     <x-lucide-menu class="size-5" />
                 </button>
                 <nav class="flex items-center gap-2 text-xs text-muted">
-                    <span>Perpustakaan</span>
+                    <span>{{ $labelPeran }}</span>
                     <x-lucide-chevron-right class="size-4" />
                     <span class="font-medium text-ink">@yield('breadcrumb', 'Dashboard')</span>
                 </nav>
             </div>
 
-            <div class="flex items-center gap-3 text-xs text-muted">
-                <span class="hidden sm:inline">Petugas Perpustakaan</span>
-                <x-badge variant="info">Petugas</x-badge>
+            <div class="flex items-center gap-4 text-xs text-muted">
+                <span class="hidden sm:inline">Perpustakaan Digital</span>
+                <x-badge variant="info">{{ $labelPeran }}</x-badge>
 
                 <details class="relative">
                     <summary
                         class="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-ink [&::-webkit-details-marker]:hidden">
                         <x-lucide-circle-user-round class="size-6" />
-                        <span class="hidden max-w-32 truncate sm:inline">{{ auth()->user()->nama_lengkap }}</span>
+                        <span class="hidden max-w-32 truncate sm:inline">{{ $user->nama_lengkap }}</span>
                         <x-lucide-chevron-down class="size-4 text-muted" />
                     </summary>
 
                     <div class="absolute right-0 z-50 mt-3 w-60 rounded-xl border border-line bg-white p-2 shadow-lg">
                         <div class="border-b border-line px-3 py-2">
-                            <p class="truncate text-xs font-semibold text-ink">{{ auth()->user()->nama_lengkap }}</p>
-                            <p class="truncate text-[11px] text-muted">{{ auth()->user()->email }}</p>
-                            <p class="mt-1 text-[11px] font-medium text-brand">Petugas</p>
+                            <p class="truncate text-xs font-semibold text-ink">{{ $user->nama_lengkap }}</p>
+                            <p class="truncate text-[11px] text-muted">{{ $user->email }}</p>
+                            <p class="mt-1 text-[11px] font-medium text-brand">{{ $labelPeran }}</p>
                         </div>
 
-                        <a href="{{ route('petugas.profil.show') }}"
+                        <a href="{{ route($peran . '.profil.show') }}"
                             class="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink hover:bg-surface">
                             <x-lucide-circle-user-round class="size-4 text-muted" /> Profil saya
                         </a>

@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.panel')
 
 @section('title', 'File Digital')
 @section('breadcrumb', 'File digital')
@@ -7,7 +7,8 @@
     <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider text-brand">Admin / Manajemen Perpustakaan</p>
         <h1 class="mt-1 text-2xl font-bold text-ink">File digital</h1>
-        <p class="mt-3 text-sm text-muted">Kelola berkas PDF dan EPUB yang dapat dibaca anggota.</p>
+        <p class="mt-3 text-sm text-muted">Kelola berkas PDF dan EPUB yang dapat dibaca anggota, baik yang diunggah maupun
+            lewat tautan.</p>
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
             <x-button :href="route('admin.file.create')">
@@ -29,17 +30,17 @@
                 <option value="epub" @selected(request('format') === 'epub')>EPUB</option>
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
-            <x-reset-filter :href="route('admin.file.index')" />
+            <x-reset-filter :href="route('admin.file.index')" :keys="['q', 'format']" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
-            <table class="w-full text-left text-xs" style="min-width: 600px; border-collapse: collapse;">
+            <table class="w-full text-left text-xs" style="min-width: 680px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">No</th>
-                        <th class="font-medium" style="padding: 10px 16px; width: 42%;">Nama
-                            file / buku</th>
+                        <th class="font-medium" style="padding: 10px 16px; width: 42%;">Nama file / buku</th>
                         <th class="font-medium" style="padding: 10px 16px;">Format</th>
+                        <th class="font-medium" style="padding: 10px 16px;">Sumber</th>
                         <th class="font-medium" style="padding: 10px 16px;">Ukuran</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
                     </tr>
@@ -55,11 +56,24 @@
                             <td style="padding: 0 16px;">
                                 <x-badge :variant="$f->format === 'pdf' ? 'info' : 'success'" class="uppercase">{{ $f->format }}</x-badge>
                             </td>
-                            <td class="text-muted" style="padding: 0 16px;">{{ $f->ukuran_label }}</td>
+                            <td style="padding: 0 16px;">
+                                @if ($f->sumber === 'link')
+                                    <span class="inline-flex items-center gap-1.5 text-muted">
+                                        <x-lucide-link class="size-4" /> Tautan
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 text-muted">
+                                        <x-lucide-upload class="size-4" /> Unggah
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="text-muted" style="padding: 0 16px;">
+                                {{ $f->sumber === 'link' ? '-' : $f->ukuran_label }}
+                            </td>
                             <td style="padding: 0 16px;">
                                 <div class="flex items-center" style="gap: 14px;">
-                                    <a href="{{ asset('storage/' . $f->file_path) }}" target="_blank" title="Lihat file"
-                                        class="text-muted hover:text-ink">
+                                    <a href="{{ $f->url_buka }}" target="_blank" rel="noopener" title="Lihat file"
+                                        class="cursor-pointer text-muted hover:text-ink">
                                         <x-lucide-eye class="size-5" />
                                     </a>
                                     <a href="{{ route('admin.file.edit', $f) }}" title="Edit"
@@ -82,11 +96,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center" style="padding: 56px 16px;">
+                            <td colspan="5" class="text-center" style="padding: 56px 16px;">
                                 <x-lucide-file-text class="mx-auto size-8 text-line" />
                                 <p class="mt-3 text-sm font-medium text-ink">Belum ada file digital</p>
                                 <p class="mt-1 text-xs text-muted">
-                                    {{ request()->hasAny(['q', 'format']) ? 'Tidak ada file yang cocok dengan pencarian.' : 'Klik "Tambah file digital" untuk mengunggah.' }}
+                                    {{ request()->hasAny(['q', 'format']) ? 'Tidak ada file yang cocok dengan pencarian.' : 'Klik "Tambah file digital" untuk mengunggah file atau menambahkan tautan.' }}
                                 </p>
                             </td>
                         </tr>

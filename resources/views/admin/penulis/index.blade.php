@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.panel')
 
 @section('title', 'Penulis')
 @section('breadcrumb', 'Penulis')

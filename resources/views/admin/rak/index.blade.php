@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.panel')
 
 @section('title', 'Rak Buku')
 @section('breadcrumb', 'Rak buku')

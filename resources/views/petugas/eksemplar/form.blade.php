@@ -1,4 +1,4 @@
-@extends('layouts.petugas')
+@extends('layouts.panel')
 
 @php
     $input = 'mt-2 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';

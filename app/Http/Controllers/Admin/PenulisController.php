@@ -15,10 +15,10 @@ class PenulisController extends Controller
         $arsip = $request->status === 'arsip' && Gate::allows('admin');
 
         $authors = Author::query()
-            ->when($arsip, fn ($q) => $q->onlyTrashed())
-            ->when($request->q, fn ($q, $kata) => $q->where(function ($w) use ($kata) {
+            ->when($arsip, fn($q) => $q->onlyTrashed())
+            ->when($request->q, fn($q, $kata) => $q->where(function ($w) use ($kata) {
                 $w->where('nama_penulis', 'like', "%{$kata}%")
-                  ->orWhere('biografi', 'like', "%{$kata}%");
+                    ->orWhere('biografi', 'like', "%{$kata}%");
             }))
             ->orderBy('nama_penulis')
             ->orderBy('id')
@@ -91,26 +91,18 @@ class PenulisController extends Controller
         // Apakah sudah ada penulis lain dengan nama yang sama (termasuk yang diarsipkan)?
         $namaKembar = $nama !== '' && Author::withTrashed()
             ->where('nama_penulis', $nama)
-            ->when($author, fn ($q) => $q->where('id', '!=', $author->id))
+            ->when($author, fn($q) => $q->where('id', '!=', $author->id))
             ->exists();
 
         return $request->validate([
-            // Nama boleh sama dengan penulis lain
             'nama_penulis' => ['required', 'string', 'max:150'],
-
-            // Biografi wajib kalau nama kembar, supaya bisa dibedakan
-            'biografi' => [
-                Rule::requiredIf($namaKembar),
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+            'biografi'     => ['required', 'string', 'max:1000'],
         ], [
             'nama_penulis.required' => 'Nama penulis belum diisi.',
             'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
             'nama_penulis.max'      => 'Nama penulis maksimal 150 karakter.',
 
-            'biografi.required' => 'Sudah ada penulis dengan nama yang sama. Isi biografi singkat untuk membedakannya.',
+            'biografi.required' => 'Biografi penulis belum diisi.',
             'biografi.string'   => 'Biografi harus berupa teks.',
             'biografi.max'      => 'Biografi maksimal 1000 karakter.',
         ]);

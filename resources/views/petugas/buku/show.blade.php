@@ -1,4 +1,4 @@
-@extends('layouts.petugas')
+@extends('layouts.panel')
 
 @section('title', $book->judul)
 @section('breadcrumb', 'Detail buku')

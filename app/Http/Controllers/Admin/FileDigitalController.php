@@ -43,16 +43,18 @@ class FileDigitalController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules(wajibFile: true), $this->messages());
-        $upload = $request->file('file');
+        $link = $request->input('sumber') === 'link';
+        $data = $request->validate($this->rules($link, wajibFile: ! $link), $this->messages());
 
-        $info = $this->simpan($upload, $data['book_id']);
+        $info = $link
+            ? $this->infoLink($data)
+            : $this->simpan($request->file('file'), $data['book_id']);
 
-        $file = BookFile::create([
-            'book_id'       => $data['book_id'],
-            'nama_file'     => $data['nama_file'] ?: $upload->getClientOriginalName(),
-            'lokasi_berkas' => 'Penyimpanan lokal',
-        ] + $info);
+        $nama = $data['nama_file'] ?: ($link
+            ? $this->namaDefaultLink($data)
+            : $request->file('file')->getClientOriginalName());
+
+        $file = BookFile::create(['book_id' => $data['book_id'], 'nama_file' => $nama] + $info);
 
         $this->simpanBab($file, $request->input('daftar_isi'));
 
@@ -71,24 +73,32 @@ class FileDigitalController extends Controller
 
     public function update(Request $request, BookFile $file)
     {
-        $data = $request->validate($this->rules(wajibFile: false), $this->messages());
+        $link = $request->input('sumber') === 'link';
+
+        // Dari tautan kembali ke unggah: file wajib dipilih
+        $wajibFile = ! $link && $file->sumber === 'link';
+
+        $data = $request->validate($this->rules($link, $wajibFile), $this->messages());
 
         $baru = [
             'book_id'   => $data['book_id'],
             'nama_file' => $data['nama_file'] ?: $file->nama_file,
         ];
+        $hapus = null;
 
-        if ($request->hasFile('file')) {
-            $lama = $file->file_path;
+        if ($link) {
+            $hapus = $file->file_path; // tadinya unggah: berkas lama dibuang
+            $baru += $this->infoLink($data);
+        } elseif ($request->hasFile('file')) {
+            $hapus = $file->file_path;
             $baru += $this->simpan($request->file('file'), $data['book_id']);
-            $baru['lokasi_berkas'] = 'Penyimpanan lokal';
-            $file->update($baru);
-            $this->hapusBerkas($lama);
-        } else {
-            $file->update($baru);
         }
 
+        $file->update($baru);
+        $this->hapusBerkas($hapus);
+
         $this->simpanBab($file, $request->input('daftar_isi'));
+
         return redirect()->route('admin.file.index')->with('success', 'File digital berhasil diperbarui.');
     }
 
@@ -114,21 +124,22 @@ class FileDigitalController extends Controller
 
     /* ---------- helper ---------- */
 
-    private function rules(bool $wajibFile): array
+    private function rules(bool $link, bool $wajibFile): array
     {
         return [
-            'book_id' => [
-                'required',
-                Rule::exists('books', 'id')->whereNull('deleted_at'),
-            ],
-            'nama_file'  => ['nullable', 'string', 'max:150'],
-            'file'       => [
-                $wajibFile ? 'required' : 'nullable',
-                'file',
-                'extensions:pdf,epub',
-                'mimes:pdf,epub',
-                'max:51200',
-            ],
+            'book_id' => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'nama_file' => ['nullable', 'string', 'max:150'],
+            'sumber' => ['required', Rule::in(['upload', 'link'])],
+
+            // Unggah: maksimal 50 MB
+            'file' => $link
+                ? ['nullable']
+                : [$wajibFile ? 'required' : 'nullable', 'file', 'extensions:pdf,epub', 'mimes:pdf,epub', 'max:51200'],
+
+            // Tautan: untuk file lebih dari 50 MB
+            'url_eksternal' => $link ? ['required', 'url:https', 'max:500'] : ['nullable'],
+            'format'        => $link ? ['required', Rule::in(['pdf', 'epub'])] : ['nullable'],
+
             'daftar_isi' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -142,12 +153,22 @@ class FileDigitalController extends Controller
             'nama_file.string' => 'Nama file harus berupa teks.',
             'nama_file.max'    => 'Nama file maksimal 150 karakter.',
 
-            'file.required'   => 'File belum dipilih. Pilih file PDF atau EPUB untuk diunggah.',
+            'sumber.required' => 'Pilih cara menambahkan file: unggah atau tautan.',
+            'sumber.in'       => 'Cara menambahkan file tidak valid.',
+
+            'file.required'   => 'File belum dipilih. Pilih file PDF atau EPUB, atau gunakan tautan.',
             'file.file'       => 'Yang diunggah harus berupa file.',
             'file.extensions' => 'File harus berformat PDF atau EPUB.',
             'file.mimes'      => 'Isi file tidak sesuai, harus berupa PDF atau EPUB.',
-            'file.max'        => 'Ukuran file maksimal 50 MB.',
+            'file.max'        => 'Ukuran file melebihi 50 MB. Gunakan tautan (misalnya Google Drive) untuk file yang lebih besar.',
             'file.uploaded'   => 'File gagal diunggah. Cek batas upload_max_filesize dan post_max_size di php.ini.',
+
+            'url_eksternal.required' => 'Tautan file belum diisi.',
+            'url_eksternal.url'      => 'Tautan harus berupa alamat https yang valid, contoh: https://drive.google.com/...',
+            'url_eksternal.max'      => 'Tautan maksimal 500 karakter.',
+
+            'format.required' => 'Format file belum dipilih.',
+            'format.in'       => 'Format harus PDF atau EPUB.',
 
             'daftar_isi.string' => 'Daftar isi harus berupa teks.',
             'daftar_isi.max'    => 'Daftar isi maksimal 5000 karakter.',
@@ -164,10 +185,32 @@ class FileDigitalController extends Controller
         $upload->storeAs('books', $nama, 'public');
 
         return [
-            'file_path'   => 'books/' . $nama,
-            'format'      => $ext,
-            'ukuran_file' => $size,
+            'sumber'        => 'upload',
+            'file_path'     => 'books/' . $nama,
+            'url_eksternal' => null,
+            'format'        => $ext,
+            'ukuran_file'   => $size,
+            'lokasi_berkas' => 'Penyimpanan lokal',
         ];
+    }
+
+    private function infoLink(array $data): array
+    {
+        return [
+            'sumber'        => 'link',
+            'file_path'     => null,
+            'url_eksternal' => $data['url_eksternal'],
+            'format'        => $data['format'],
+            'ukuran_file'   => 0,
+            'lokasi_berkas' => 'Tautan eksternal',
+        ];
+    }
+
+    private function namaDefaultLink(array $data): string
+    {
+        $judul = Book::find($data['book_id'])?->judul ?? 'File digital';
+
+        return Str::limit($judul, 100, '') . ' (' . strtoupper($data['format']) . ')';
     }
 
     private function hapusBerkas(?string $path): void

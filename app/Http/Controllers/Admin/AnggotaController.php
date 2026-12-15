@@ -45,59 +45,36 @@ class AnggotaController extends Controller
 
     public function create()
     {
-        $dipakai = Member::withTrashed()->pluck('user_id');
-
         return view('admin.anggota.form', [
             'member'     => new Member(),
-            'users'      => User::where('role_id', $this->roleAnggota())
-                ->whereNotIn('id', $dipakai)
-                ->orderBy('nama_lengkap')->get(),
-            'saranKartu' => 'AGT' . str_pad((Member::withTrashed()->max('id') ?? 0) + 1, 3, '0', STR_PAD_LEFT),
+            'saranKartu' => $this->kartuBerikutnya(),
         ]);
     }
 
     public function store(Request $request)
     {
         $this->bersihkan($request);
-        $baru = ! $request->filled('user_id');
 
-        $rules = $this->memberRules() + [
-            'user_id' => [
-                'nullable',
-                Rule::exists('users', 'id')
-                    ->where('role_id', $this->roleAnggota())
-                    ->whereNull('deleted_at'),
-                Rule::unique('members', 'user_id'),
-            ],
-        ];
+        // Nomor kartu tidak diisi pengguna: dibuat otomatis oleh sistem
+        $data = $request->validate($this->memberRules() + [
+            'nama_lengkap' => ['required', 'string', 'max:150'],
+            'email'        => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
+            'password'     => ['required', 'string', 'min:8'],
+            'status'       => ['required', Rule::in(['active', 'inactive'])],
+        ], $this->messages());
 
-        if ($baru) {
-            $rules += [
-                'nama_lengkap' => ['required', 'string', 'max:150'],
-                'email'        => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-                'password'     => ['required', 'string', 'min:8'],
-                'status'       => ['required', Rule::in(['active', 'inactive'])],
-            ];
-        }
-
-        $data = $request->validate($rules, $this->messages());
-
-        DB::transaction(function () use ($data, $baru) {
-            $userId = $data['user_id'] ?? null;
-
-            if ($baru) {
-                $userId = User::create([
-                    'nama_lengkap' => $data['nama_lengkap'],
-                    'email'        => $data['email'],
-                    'password'     => $data['password'],
-                    'role_id'      => $this->roleAnggota(),
-                    'status'       => $data['status'],
-                ])->id;
-            }
+        DB::transaction(function () use ($data) {
+            $user = User::create([
+                'nama_lengkap' => $data['nama_lengkap'],
+                'email'        => $data['email'],
+                'password'     => $data['password'],
+                'role_id'      => $this->roleAnggota(),
+                'status'       => $data['status'],
+            ]);
 
             Member::create([
-                'user_id'             => $userId,
-                'nomor_kartu_anggota' => $data['nomor_kartu_anggota'],
+                'user_id'             => $user->id,
+                'nomor_kartu_anggota' => $this->kartuBerikutnya(kunci: true),
                 'no_telepon'          => $data['no_telepon'] ?? null,
                 'alamat'              => $data['alamat'] ?? null,
                 'maksimal_peminjaman' => $data['maksimal_peminjaman'],
@@ -115,7 +92,6 @@ class AnggotaController extends Controller
 
         return view('admin.anggota.form', [
             'member'      => $member,
-            'users'       => collect(),
             'saranKartu'  => null,
             'pinjamAktif' => $aktif,
         ]);
@@ -126,7 +102,7 @@ class AnggotaController extends Controller
         $this->bersihkan($request);
         $user = $member->user;
 
-        $data = $request->validate($this->memberRules($member) + [
+        $data = $request->validate($this->memberRules() + [
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'email'        => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'status'       => ['required', Rule::in(['active', 'inactive'])],
@@ -139,8 +115,8 @@ class AnggotaController extends Controller
                 'status'       => $data['status'],
             ]);
 
+            // Nomor kartu sengaja tidak diubah
             $member->update([
-                'nomor_kartu_anggota' => $data['nomor_kartu_anggota'],
                 'no_telepon'          => $data['no_telepon'] ?? null,
                 'alamat'              => $data['alamat'] ?? null,
                 'maksimal_peminjaman' => $data['maksimal_peminjaman'],
@@ -175,16 +151,31 @@ class AnggotaController extends Controller
         return Role::where('nama_role', 'anggota')->value('id') ?? 3;
     }
 
-    private function memberRules(?Member $member = null): array
+    /**
+     * Nomor kartu berikutnya: AGT + angka tertinggi yang pernah dipakai + 1.
+     * Anggota yang diarsipkan ikut dihitung, supaya nomor tidak pernah dipakai ulang.
+     *
+     * AGT001, AGT002 sudah ada => AGT003
+     */
+    private function kartuBerikutnya(bool $kunci = false): string
+    {
+        $query = Member::withTrashed();
+
+        // Di dalam transaksi: kunci baris supaya dua simpanan bersamaan tidak mendapat nomor sama
+        if ($kunci) {
+            $query->lockForUpdate();
+        }
+
+        $maks = $query->pluck('nomor_kartu_anggota')
+            ->map(fn ($k) => preg_match('/^AGT(\d+)$/i', (string) $k, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
+
+        return 'AGT' . str_pad($maks + 1, 3, '0', STR_PAD_LEFT);
+    }
+
+    private function memberRules(): array
     {
         return [
-            'nomor_kartu_anggota' => [
-                'required',
-                'string',
-                'max:30',
-                'regex:/^[A-Z0-9\-]+$/',
-                Rule::unique('members', 'nomor_kartu_anggota')->ignore($member?->id),
-            ],
             'no_telepon'          => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]+$/'],
             'alamat'              => ['nullable', 'string', 'max:500'],
             'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
@@ -194,9 +185,6 @@ class AnggotaController extends Controller
     private function messages(): array
     {
         return [
-            'user_id.exists' => 'Akun yang dipilih tidak valid, sudah diarsipkan, atau bukan akun anggota.',
-            'user_id.unique' => 'Akun ini sudah punya profil anggota (mungkin berada di arsip).',
-
             'nama_lengkap.required' => 'Nama lengkap belum diisi.',
             'nama_lengkap.string'   => 'Nama lengkap harus berupa teks.',
             'nama_lengkap.max'      => 'Nama lengkap maksimal 150 karakter.',
@@ -206,18 +194,12 @@ class AnggotaController extends Controller
             'email.max'      => 'Email maksimal 150 karakter.',
             'email.unique'   => 'Email ini sudah dipakai akun lain (mungkin berada di arsip).',
 
-            'password.required' => 'Password akun baru belum diisi.',
+            'password.required' => 'Password belum diisi untuk anggota baru.',
             'password.string'   => 'Password harus berupa teks.',
             'password.min'      => 'Password minimal 8 karakter.',
 
             'status.required' => 'Status akun belum dipilih.',
             'status.in'       => 'Status yang dipilih tidak valid.',
-
-            'nomor_kartu_anggota.required' => 'Nomor kartu anggota belum diisi.',
-            'nomor_kartu_anggota.string'   => 'Nomor kartu anggota harus berupa teks.',
-            'nomor_kartu_anggota.max'      => 'Nomor kartu anggota maksimal 30 karakter.',
-            'nomor_kartu_anggota.regex'    => 'Nomor kartu hanya boleh berisi huruf, angka, dan tanda hubung (-), tanpa spasi.',
-            'nomor_kartu_anggota.unique'   => 'Nomor kartu ini sudah dipakai anggota lain (mungkin berada di arsip).',
 
             'no_telepon.string' => 'Nomor telepon harus berupa teks.',
             'no_telepon.max'    => 'Nomor telepon maksimal 20 karakter.',
@@ -238,11 +220,10 @@ class AnggotaController extends Controller
         $rapi = fn($v) => preg_replace('/\s+/u', ' ', trim((string) $v));
 
         $request->merge([
-            'nomor_kartu_anggota' => strtoupper(preg_replace('/\s+/u', '', (string) $request->input('nomor_kartu_anggota'))),
-            'no_telepon'          => $rapi($request->input('no_telepon')),
-            'alamat'              => $rapi($request->input('alamat')),
-            'nama_lengkap'        => $rapi($request->input('nama_lengkap')),
-            'email'               => strtolower(trim((string) $request->input('email'))),
+            'no_telepon'   => $rapi($request->input('no_telepon')),
+            'alamat'       => $rapi($request->input('alamat')),
+            'nama_lengkap' => $rapi($request->input('nama_lengkap')),
+            'email'        => strtolower(trim((string) $request->input('email'))),
         ]);
     }
 }

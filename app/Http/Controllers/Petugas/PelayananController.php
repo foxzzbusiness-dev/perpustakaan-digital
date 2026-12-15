@@ -31,7 +31,7 @@ class PelayananController extends Controller
     {
         return view('pelayanan.' . $view, $data + [
             'awalan' => $this->awalan,
-            'layout' => 'layouts.' . $this->awalan,
+            'layout' => 'layouts.panel',
         ]);
     }
 

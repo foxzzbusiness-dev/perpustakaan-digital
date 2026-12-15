@@ -2,14 +2,16 @@
 
 use App\Http\Controllers\Admin\AnggotaController;
 use App\Http\Controllers\Admin\BukuController;
-use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EksemplarController;
 use App\Http\Controllers\Admin\FileDigitalController;
 use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\PelayananController as AdminPelayananController;
 use App\Http\Controllers\Admin\PenerbitController;
-use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PenulisController;
+use App\Http\Controllers\Admin\PetugasController as AdminPetugasController;
+use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
 use App\Http\Controllers\Admin\RakController;
 use App\Http\Controllers\Admin\RiwayatController;
 use App\Http\Controllers\Anggota\BukuDigitalController;
@@ -29,9 +31,7 @@ use App\Http\Controllers\Petugas\BukuController as PetugasBukuController;
 use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
 use App\Http\Controllers\Petugas\EksemplarController as PetugasEksemplarController;
 use App\Http\Controllers\Petugas\PelayananController as PetugasPelayananController;
-use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
 use App\Http\Controllers\Petugas\ProfilController as PetugasProfilController;
-use App\Http\Controllers\Admin\PelayananController as AdminPelayananController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
@@ -79,6 +79,7 @@ Route::prefix('anggota')->name('anggota.')->middleware(['auth', 'role:anggota'])
     Route::post('/baca/{file}/progres', [PembacaController::class, 'progres'])->name('baca.progres');
 });
 
+// Area petugas (admin tidak bisa masuk)
 Route::prefix('petugas')->name('petugas.')->middleware(['auth', 'role:petugas'])->group(function () {
     Route::get('/', [PetugasDashboardController::class, 'index'])->name('dashboard');
 
@@ -112,8 +113,9 @@ Route::prefix('petugas')->name('petugas.')->middleware(['auth', 'role:petugas'])
     Route::put('/profil/password', [PetugasProfilController::class, 'password'])->name('profil.password');
 });
 
+// Area admin (petugas tidak bisa masuk)
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     // Buku
     Route::get('/buku', [BukuController::class, 'index'])->name('buku.index');
@@ -162,7 +164,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::put('/rak/{shelf}', [RakController::class, 'update'])->name('rak.update');
     Route::delete('/rak/{shelf}', [RakController::class, 'destroy'])->name('rak.destroy');
 
-    // Eksemplar
+    // Eksemplar (dikelola dari halaman Data Buku)
     Route::redirect('/eksemplar', '/admin/buku');
     Route::get('/eksemplar/tambah', [EksemplarController::class, 'create'])->name('eksemplar.create');
     Route::post('/eksemplar', [EksemplarController::class, 'store'])->name('eksemplar.store');
@@ -188,15 +190,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::patch('/anggota/{member}/pulihkan', [AnggotaController::class, 'restore'])
         ->withTrashed()->name('anggota.restore');
 
-    // Pengguna
-    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
-    Route::get('/pengguna/tambah', [PenggunaController::class, 'create'])->name('pengguna.create');
-    Route::post('/pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
-    Route::get('/pengguna/{user}/edit', [PenggunaController::class, 'edit'])->name('pengguna.edit');
-    Route::put('/pengguna/{user}', [PenggunaController::class, 'update'])->name('pengguna.update');
-    Route::delete('/pengguna/{user}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
-    Route::patch('/pengguna/{user}/pulihkan', [PenggunaController::class, 'restore'])
-        ->withTrashed()->name('pengguna.restore');
+    // Petugas (dulu: Pengguna). Isinya hanya akun dengan role petugas
+    Route::get('/petugas', [AdminPetugasController::class, 'index'])->name('petugas.index');
+    Route::get('/petugas/tambah', [AdminPetugasController::class, 'create'])->name('petugas.create');
+    Route::post('/petugas', [AdminPetugasController::class, 'store'])->name('petugas.store');
+    Route::get('/petugas/{user}/edit', [AdminPetugasController::class, 'edit'])->name('petugas.edit');
+    Route::put('/petugas/{user}', [AdminPetugasController::class, 'update'])->name('petugas.update');
+    Route::delete('/petugas/{user}', [AdminPetugasController::class, 'destroy'])->name('petugas.destroy');
+    Route::patch('/petugas/{user}/pulihkan', [AdminPetugasController::class, 'restore'])
+        ->withTrashed()->name('petugas.restore');
 
     // Layanan (peminjaman, pengembalian, denda): cadangan kalau petugas berhalangan
     Route::get('/pelayanan', [AdminPelayananController::class, 'index'])->name('pelayanan.index');
@@ -210,6 +212,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/ekspor', [LaporanController::class, 'export'])->name('laporan.export');
     Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+    Route::delete('/riwayat/bersihkan', [RiwayatController::class, 'bersihkan'])->name('riwayat.bersihkan');
 
     // Profil
     Route::get('/profil', [AdminProfilController::class, 'show'])->name('profil.show');

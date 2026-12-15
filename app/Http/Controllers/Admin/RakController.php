@@ -64,10 +64,25 @@ class RakController extends Controller
 
     public function update(Request $request, Bookshelf $shelf)
     {
-        // Kode rak tidak diubah saat edit, karena sudah menjadi identitas rak
-        $shelf->update($this->validated($request));
+        $data = $this->validated($request);
+
+        DB::transaction(function () use ($data, $shelf) {
+            // Kode dibuat ulang hanya kalau 3 huruf pertama nama berubah (Novel A -> Novel B tetap sama)
+            if (! str_starts_with($shelf->kode_rak, $this->awalan($data['nama_rak']))) {
+                $data['kode_rak'] = $this->buatKode($data['nama_rak'], $shelf->id);
+            }
+
+            $shelf->update($data);
+        });
 
         return redirect()->route('admin.rak.index')->with('success', 'Rak buku berhasil diperbarui.');
+    }
+
+    private function awalan(string $nama): string
+    {
+        $huruf = preg_replace('/[^A-Z]/', '', strtoupper(Str::ascii($nama)));
+
+        return 'RAK-' . str_pad(substr($huruf, 0, 3), 3, 'X') . '-';
     }
 
     public function destroy(Bookshelf $shelf)
@@ -121,13 +136,14 @@ class RakController extends Controller
     {
         $huruf  = preg_replace('/[^A-Z]/', '', strtoupper(Str::ascii($nama)));
         $tiga   = str_pad(substr($huruf, 0, 3), 3, 'X');
-        $awalan = "RAK-{$tiga}-";
+        $awalan = $this->awalan($nama);
 
         // Cari nomor tertinggi yang sudah dipakai untuk awalan ini
         $maks = Bookshelf::where('kode_rak', 'like', $awalan . '%')
+            ->when($abaikanId, fn($q) => $q->where('id', '!=', $abaikanId))
             ->lockForUpdate()
             ->pluck('kode_rak')
-            ->map(fn ($k) => (int) substr($k, strlen($awalan)))
+            ->map(fn($k) => (int) substr($k, strlen($awalan)))
             ->max() ?? 0;
 
         return $awalan . str_pad($maks + 1, 2, '0', STR_PAD_LEFT);

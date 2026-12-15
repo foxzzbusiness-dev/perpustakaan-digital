@@ -1,10 +1,11 @@
-@extends('layouts.admin')
+@extends('layouts.panel')
 
 @php
     $edit = $author->exists;
     $judulHalaman = $edit ? 'Edit penulis' : 'Form penulis';
     $jumlahBuku = $edit ? (int) $author->books_count : 0;
-    $input = 'mt-2 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+    $input =
+        'mt-2 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
 @endphp
 
 @section('title', $judulHalaman)
@@ -33,9 +34,11 @@
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
             <form method="POST" novalidate
-                  action="{{ $edit ? route('admin.penulis.update', $author) : route('admin.penulis.store') }}">
+                action="{{ $edit ? route('admin.penulis.update', $author) : route('admin.penulis.store') }}">
                 @csrf
-                @if ($edit) @method('PUT') @endif
+                @if ($edit)
+                    @method('PUT')
+                @endif
 
                 <section class="rounded-xl border border-line bg-white p-6">
                     <div class="flex items-center gap-3">
@@ -53,21 +56,24 @@
                         <div>
                             <label for="nama_penulis" class="block text-xs font-medium text-ink">Nama penulis *</label>
                             <input id="nama_penulis" type="text" name="nama_penulis" maxlength="150"
-                                   value="{{ old('nama_penulis', $author->nama_penulis) }}" placeholder="Contoh: Andrea Hirata"
-                                   class="{{ $input }} h-10 {{ $errors->has('nama_penulis') ? 'border-red-400' : 'border-line' }}">
+                                value="{{ old('nama_penulis', $author->nama_penulis) }}" placeholder="Contoh: Andrea Hirata"
+                                class="{{ $input }} h-10 {{ $errors->has('nama_penulis') ? 'border-red-400' : 'border-line' }}">
                             <p class="mt-2 text-[11px] text-muted">Tulis nama lengkap sesuai yang tercetak pada buku.</p>
-                            @error('nama_penulis') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
+                            @error('nama_penulis')
+                                <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
-                            <label for="biografi" class="block text-xs font-medium text-ink">Biografi singkat</label>
+                            <label for="biografi" class="block text-xs font-medium text-ink">Biografi singkat *</label>
                             <textarea id="biografi" name="biografi" rows="4" maxlength="1000"
-                                      placeholder="Contoh: Penulis novel asal Belitung, lahir 1967."
-                                      class="{{ $input }} py-2.5 {{ $errors->has('biografi') ? 'border-red-400' : 'border-line' }}">{{ old('biografi', $author->biografi) }}</textarea>
-                            <p class="mt-2 text-[11px] text-muted">
-                                Opsional. Wajib diisi kalau nama penulis sama dengan penulis lain, untuk membedakan keduanya.
-                            </p>
-                            @error('biografi') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
+                                placeholder="Contoh: Penulis novel asal Belitung, lahir 1967."
+                                class="{{ $input }} py-2.5 {{ $errors->has('biografi') ? 'border-red-400' : 'border-line' }}">{{ old('biografi', $author->biografi) }}</textarea>
+                            <p class="mt-2 text-[11px] text-muted">Wajib diisi. Dipakai untuk membedakan penulis yang
+                                bernama sama.</p>
+                            @error('biografi')
+                                <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
@@ -83,7 +89,8 @@
                     <h2 class="text-sm font-semibold text-ink">Buku karya penulis ini</h2>
 
                     @forelse ($books as $b)
-                        <div class="flex items-center justify-between gap-3 py-3 {{ ! $loop->last ? 'border-b border-line' : '' }} {{ $loop->first ? 'mt-3' : '' }}">
+                        <div
+                            class="flex items-center justify-between gap-3 py-3 {{ !$loop->last ? 'border-b border-line' : '' }} {{ $loop->first ? 'mt-3' : '' }}">
                             <p class="truncate text-sm font-medium text-ink">{{ $b->judul }}</p>
                             <span class="shrink-0 text-[11px] text-muted">{{ $b->tahun_terbit ?? '-' }}</span>
                         </div>
@@ -125,14 +132,14 @@
 
                     <div class="mt-4 flex gap-3 rounded-xl bg-surface p-4 text-[11px] leading-snug text-muted">
                         <x-lucide-info class="size-5 shrink-0 text-brand" />
-                        <p>Penulis yang diarsipkan tidak muncul di form buku, tapi bisa dipulihkan lewat filter Diarsipkan.</p>
+                        <p>Penulis yang diarsipkan tidak muncul di form buku, tapi bisa dipulihkan lewat filter Diarsipkan.
+                        </p>
                     </div>
 
                     <form method="POST" action="{{ route('admin.penulis.destroy', $author) }}" class="mt-4"
-                          data-konfirmasi
-                          data-judul="Arsipkan penulis ini?"
-                          data-pesan="“{{ $author->nama_penulis }}” akan diarsipkan dan bisa dipulihkan lewat filter Diarsipkan."
-                          data-tombol="Ya, arsipkan">
+                        data-konfirmasi data-judul="Arsipkan penulis ini?"
+                        data-pesan="“{{ $author->nama_penulis }}” akan diarsipkan dan bisa dipulihkan lewat filter Diarsipkan."
+                        data-tombol="Ya, arsipkan">
                         @csrf @method('DELETE')
                         <x-button type="submit" variant="danger">Arsipkan penulis</x-button>
                     </form>
