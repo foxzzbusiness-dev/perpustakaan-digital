@@ -132,13 +132,10 @@ class RakController extends Controller
      * Psikologi                     => RAK-PSI-01
      * Ai (kurang dari 3 huruf)      => RAK-AIX-01
      */
-    private function buatKode(string $nama): string
+    private function buatKode(string $nama, ?int $abaikanId = null): string
     {
-        $huruf  = preg_replace('/[^A-Z]/', '', strtoupper(Str::ascii($nama)));
-        $tiga   = str_pad(substr($huruf, 0, 3), 3, 'X');
         $awalan = $this->awalan($nama);
 
-        // Cari nomor tertinggi yang sudah dipakai untuk awalan ini
         $maks = Bookshelf::where('kode_rak', 'like', $awalan . '%')
             ->when($abaikanId, fn($q) => $q->where('id', '!=', $abaikanId))
             ->lockForUpdate()

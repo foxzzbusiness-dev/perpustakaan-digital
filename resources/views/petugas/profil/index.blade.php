@@ -1,4 +1,4 @@
-@extends('layouts.petugas')
+@extends('layouts.panel')
 
 @section('title', 'Profil Petugas')
 @section('breadcrumb', 'Profil saya')
