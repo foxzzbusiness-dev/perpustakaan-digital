@@ -19,6 +19,22 @@ use Illuminate\Validation\ValidationException;
 
 class PelayananController extends Controller
 {
+    /** Awalan route & layout: 'petugas' di sini, 'admin' di controller turunan. */
+    protected string $awalan = 'petugas';
+
+    protected function rute(string $nama): string
+    {
+        return $this->awalan . '.pelayanan.' . $nama;
+    }
+
+    protected function tampil(string $view, array $data)
+    {
+        return view('pelayanan.' . $view, $data + [
+            'awalan' => $this->awalan,
+            'layout' => 'layouts.' . $this->awalan,
+        ]);
+    }
+
     public function index(Request $request)
     {
         $status = in_array($request->status, ['Aktif', 'Terlambat', 'Selesai']) ? $request->status : null;
@@ -43,7 +59,7 @@ class PelayananController extends Controller
         $copies = BookCopy::where('status', 'tersedia')->where('kondisi', '!=', 'rusak')
             ->get(['book_id', 'kode_barcode']);
 
-        return view('petugas.pelayanan.index', [
+        return $this->tampil('index', [   // <- berubah
             'borrowings' => $borrowings,
             'status'     => $status,
             'aturan'     => $aturan,
@@ -116,7 +132,7 @@ class PelayananController extends Controller
 
         ActivityLog::catat('Pelayanan', 'tambah', "Peminjaman {$borrowing->kode_transaksi} ({$member->user->nama_lengkap})");
 
-        return redirect()->route('petugas.pelayanan.index')
+        return redirect()->route($this->rute('index'))   // <- berubah
             ->with('success', "Peminjaman {$borrowing->kode_transaksi} tersimpan. Batas kembali {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
     }
 
@@ -128,7 +144,7 @@ class PelayananController extends Controller
         $aturan = LoanSetting::aktif();
         $telat = (new FineCalculator($aturan))->terlambat($borrowing->batas_pengembalian, today());
 
-        return view('petugas.pelayanan.kembali', compact('borrowing', 'aturan', 'telat'));
+        return $this->tampil('kembali', compact('borrowing', 'aturan', 'telat'));   // <- berubah
     }
 
     public function proses(Request $request, Borrowing $borrowing)
@@ -192,7 +208,7 @@ class PelayananController extends Controller
             $pesan .= ' Denda Rp' . number_format($total, 0, ',', '.') . ' (belum lunas).';
         }
 
-        return redirect()->route('petugas.pelayanan.index')->with('success', $pesan);
+        return redirect()->route($this->rute('index'))->with('success', $pesan);   // <- berubah
     }
 
     public function perpanjang(Borrowing $borrowing)

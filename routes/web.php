@@ -31,6 +31,7 @@ use App\Http\Controllers\Petugas\EksemplarController as PetugasEksemplarControll
 use App\Http\Controllers\Petugas\PelayananController as PetugasPelayananController;
 use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
 use App\Http\Controllers\Petugas\ProfilController as PetugasProfilController;
+use App\Http\Controllers\Admin\PelayananController as AdminPelayananController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
@@ -196,6 +197,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::delete('/pengguna/{user}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
     Route::patch('/pengguna/{user}/pulihkan', [PenggunaController::class, 'restore'])
         ->withTrashed()->name('pengguna.restore');
+
+    // Layanan (peminjaman, pengembalian, denda): cadangan kalau petugas berhalangan
+    Route::get('/pelayanan', [AdminPelayananController::class, 'index'])->name('pelayanan.index');
+    Route::post('/pelayanan', [AdminPelayananController::class, 'store'])->name('pelayanan.store');
+    Route::get('/pelayanan/{borrowing}/kembali', [AdminPelayananController::class, 'kembali'])->name('pelayanan.kembali');
+    Route::post('/pelayanan/{borrowing}/kembali', [AdminPelayananController::class, 'proses'])->name('pelayanan.proses');
+    Route::post('/pelayanan/{borrowing}/perpanjang', [AdminPelayananController::class, 'perpanjang'])->name('pelayanan.perpanjang');
+    Route::post('/pelayanan/{borrowing}/bayar', [AdminPelayananController::class, 'bayar'])->name('pelayanan.bayar');
 
     // Laporan & riwayat
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');

@@ -20,6 +20,7 @@
             ['File Digital', 'admin.file.index', 'file-text'],
             ['Data Anggota', 'admin.anggota.index', 'users'],
             ['Data Pengguna', 'admin.pengguna.index', 'circle-user-round'],
+            ['Layanan', 'admin.pelayanan.index', 'clipboard-list'],
             ['Laporan', 'admin.laporan.index', 'chart-column'],
             ['Riwayat Aktivitas', 'admin.riwayat.index', 'clock'],
         ];

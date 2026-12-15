@@ -1,4 +1,4 @@
-@extends('layouts.petugas')
+@extends($layout)
 
 @php
     $input = 'mt-2 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
@@ -12,7 +12,7 @@
 @section('content')
     <div>
         <h1 class="text-2xl font-bold text-ink">Pelayanan peminjaman</h1>
-        <p class="mt-2 text-sm text-muted">Catat peminjaman buku dan pantau layanan anggota.</p>
+        <p class="mt-2 text-sm text-muted">Catat peminjaman buku, proses pengembalian, dan kelola denda.</p>
     </div>
 
     {{-- Peminjaman baru --}}
@@ -25,7 +25,7 @@
             <x-badge variant="info">Satu transaksi</x-badge>
         </div>
 
-        <form method="POST" action="{{ route('petugas.pelayanan.store') }}" class="mt-5" autocomplete="off">
+        <form method="POST" action="{{ route($awalan . '.pelayanan.store') }}" class="mt-5" autocomplete="off">
             @csrf
             <input type="hidden" name="member_id" id="member_id" value="{{ old('member_id') }}">
 
@@ -104,6 +104,7 @@
                 @endforeach
             </select>
             <x-button variant="secondary" type="submit">Filter</x-button>
+            <x-reset-filter :href="route($awalan . '.pelayanan.index')" :keys="['q', 'status']" />
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
@@ -152,20 +153,28 @@
                             <td style="padding: 8px 16px;">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     @if ($b->status === 'Aktif')
-                                        <a href="{{ route('petugas.pelayanan.kembali', $b) }}" class="font-semibold text-brand hover:underline">Kembalikan</a>
+                                        <a href="{{ route($awalan . '.pelayanan.kembali', $b) }}" class="cursor-pointer font-semibold text-brand hover:underline">Kembalikan</a>
                                         @if ($tampil === 'Aktif' && $b->jumlah_perpanjangan < $aturan->maks_perpanjangan_kali)
-                                            <form method="POST" action="{{ route('petugas.pelayanan.perpanjang', $b) }}"
-                                                  onsubmit="return confirm('Perpanjang {{ $aturan->maks_perpanjangan_hari }} hari?')">
+                                            <form method="POST" action="{{ route($awalan . '.pelayanan.perpanjang', $b) }}"
+                                                  data-konfirmasi
+                                                  data-judul="Perpanjang peminjaman?"
+                                                  data-pesan="{{ $b->kode_transaksi }} akan diperpanjang {{ $aturan->maks_perpanjangan_hari }} hari."
+                                                  data-ikon="question"
+                                                  data-tombol="Ya, perpanjang">
                                                 @csrf
-                                                <button class="font-semibold text-muted hover:text-ink">Perpanjang</button>
+                                                <button class="cursor-pointer font-semibold text-muted hover:text-ink">Perpanjang</button>
                                             </form>
                                         @endif
                                     @endif
                                     @if ($belumLunas > 0)
-                                        <form method="POST" action="{{ route('petugas.pelayanan.bayar', $b) }}"
-                                              onsubmit="return confirm('Terima pembayaran denda {{ $rp($belumLunas) }}?')">
+                                        <form method="POST" action="{{ route($awalan . '.pelayanan.bayar', $b) }}"
+                                              data-konfirmasi
+                                              data-judul="Terima pembayaran denda?"
+                                              data-pesan="Denda {{ $rp($belumLunas) }} untuk {{ $b->kode_transaksi }} akan ditandai lunas."
+                                              data-ikon="question"
+                                              data-tombol="Ya, terima">
                                             @csrf
-                                            <button class="font-semibold text-red-600 hover:underline">Terima denda</button>
+                                            <button class="cursor-pointer font-semibold text-red-600 hover:underline">Terima denda</button>
                                         </form>
                                     @endif
                                     @if ($b->status === 'Selesai' && $belumLunas == 0)
