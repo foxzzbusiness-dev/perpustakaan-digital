@@ -1,7 +1,10 @@
 @extends($layout)
 
 @php
-    $input = 'mt-2 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+    $input = 'mt-2 h-10 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+    // Kolom terkunci: tanpa bg-white supaya warna abu-abu tidak bentrok
+    $inputKunci = 'mt-2 h-10 w-full cursor-not-allowed select-none rounded-xl border border-line bg-surface px-3 text-sm text-muted placeholder:text-muted focus:outline-none';
+    $border = fn ($f) => $errors->has($f) ? 'border-red-400' : 'border-line';
     $label = 'block text-xs font-medium text-ink';
     $rp = fn ($n) => 'Rp' . number_format($n, 0, ',', '.');
 @endphp
@@ -20,12 +23,12 @@
         <div class="flex items-start justify-between gap-3">
             <div>
                 <h2 class="text-sm font-semibold text-ink">Peminjaman baru</h2>
-                <p class="mt-1 text-[11px] text-muted">Isi detail anggota, buku, dan tanggal layanan.</p>
+                <p class="mt-1 text-[11px] text-muted">Pilih anggota dan judul buku. Nomor kartu dan barcode terisi otomatis.</p>
             </div>
             <x-badge variant="info">Satu transaksi</x-badge>
         </div>
 
-        <form method="POST" action="{{ route($awalan . '.pelayanan.store') }}" class="mt-5" autocomplete="off">
+        <form method="POST" action="{{ route($awalan . '.pelayanan.store') }}" class="mt-5" autocomplete="off" novalidate>
             @csrf
             <input type="hidden" name="member_id" id="member_id" value="{{ old('member_id') }}">
 
@@ -34,7 +37,7 @@
                 <div>
                     <label for="cari_anggota" class="{{ $label }}">Anggota</label>
                     <input id="cari_anggota" list="daftar-anggota" value="{{ old('cari_anggota') }}" name="cari_anggota"
-                           placeholder="Cari nama atau nomor kartu" class="{{ $input }}">
+                           placeholder="Cari nama atau nomor kartu" class="{{ $input }} {{ $border('member_id') }}">
                     <datalist id="daftar-anggota">
                         @foreach ($members as $m)
                             <option value="{{ $m['label'] }}"></option>
@@ -44,7 +47,9 @@
                 </div>
                 <div>
                     <label for="kartu" class="{{ $label }}">Nomor kartu anggota</label>
-                    <input id="kartu" type="text" readonly placeholder="AGT000" class="{{ $input }} bg-surface text-muted">
+                    <input id="kartu" type="text" readonly tabindex="-1" placeholder="Terisi otomatis"
+                           title="Terisi otomatis dari anggota yang dipilih"
+                           onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
                 </div>
             </div>
 
@@ -52,19 +57,20 @@
             <div class="mt-2 grid gap-5 sm:grid-cols-2">
                 <div>
                     <label for="judul" class="{{ $label }}">Judul buku</label>
-                    <select id="judul" class="{{ $input }}">
+                    <select id="judul" name="book_id" class="{{ $input }} {{ $border('book_id') }}">
                         <option value="">Pilih judul buku</option>
                         @foreach ($books as $b)
-                            <option value="{{ $b->id }}">{{ $b->judul }}</option>
+                            <option value="{{ $b->id }}" @selected(old('book_id') == $b->id)>{{ $b->judul }}</option>
                         @endforeach
                     </select>
+                    @error('book_id') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="kode_barcode" class="{{ $label }}">Barcode eksemplar</label>
-                    <input id="kode_barcode" name="kode_barcode" type="text" value="{{ old('kode_barcode') }}"
-                           placeholder="Scan atau ketik, contoh BM-001" class="{{ $input }} uppercase">
-                    <p id="info-stok" class="mt-1.5 text-[11px] text-muted">Pilih judul untuk mengisi barcode otomatis.</p>
-                    @error('kode_barcode') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
+                    <input id="kode_barcode" type="text" readonly tabindex="-1" placeholder="Terisi otomatis"
+                           title="Terisi otomatis dari judul buku yang dipilih"
+                           onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
+                    <p id="info-stok" class="mt-1.5 text-[11px] text-muted">Pilih judul buku, barcode terisi otomatis.</p>
                 </div>
             </div>
 
@@ -72,18 +78,20 @@
             <div class="mt-2 grid gap-5 sm:grid-cols-2">
                 <div>
                     <label class="{{ $label }}">Tanggal pinjam</label>
-                    <input type="text" readonly value="{{ today()->isoFormat('D MMM YYYY') }}" class="{{ $input }} bg-surface text-muted">
+                    <input type="text" readonly tabindex="-1" value="{{ today()->isoFormat('D MMM YYYY') }}"
+                           onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
                 </div>
                 <div>
                     <label class="{{ $label }}">Tanggal pengembalian</label>
-                    <input type="text" readonly value="{{ today()->addDays($aturan->lama_pinjam_hari)->isoFormat('D MMM YYYY') }}" class="{{ $input }} bg-surface text-muted">
+                    <input type="text" readonly tabindex="-1" value="{{ today()->addDays($aturan->lama_pinjam_hari)->isoFormat('D MMM YYYY') }}"
+                           onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
                 </div>
             </div>
 
             <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-[11px] text-muted">
                     Status aktif setelah disimpan. Lama pinjam {{ $aturan->lama_pinjam_hari }} hari,
-                    denda {{ $rp($aturan->denda_per_hari) }} per hari.
+                    denda {{ $rp($aturan->denda_per_hari) }} per hari (maksimal {{ $aturan->maks_hari_denda }} hari).
                 </p>
                 <x-button type="submit">Simpan peminjaman</x-button>
             </div>
@@ -108,7 +116,7 @@
         </form>
 
         <div class="overflow-x-auto" style="margin-top: 20px;">
-            <table class="w-full text-left text-xs" style="min-width: 760px; border-collapse: collapse;">
+            <table class="w-full text-left text-xs" style="min-width: 900px; border-collapse: collapse;">
                 <thead>
                     <tr class="bg-surface text-muted">
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 8px 0 0 8px;">Anggota</th>
@@ -116,6 +124,7 @@
                         <th class="font-medium" style="padding: 10px 16px;">Tanggal pinjam</th>
                         <th class="font-medium" style="padding: 10px 16px;">Tanggal kembali</th>
                         <th class="font-medium" style="padding: 10px 16px;">Status</th>
+                        <th class="font-medium" style="padding: 10px 16px;">Denda</th>
                         <th class="font-medium" style="padding: 10px 16px; border-radius: 0 8px 8px 0;">Aksi</th>
                     </tr>
                 </thead>
@@ -125,7 +134,15 @@
                             $tampil = $b->status_tampil;
                             $item = $b->items->first();
                             $lebih = $b->items->count() - 1;
+                            $totalDenda = (float) $b->fines->sum('jumlah_denda');
                             $belumLunas = (float) $b->fines->where('status', 'belum_lunas')->sum('jumlah_denda');
+
+                            // Perkiraan denda untuk buku yang sudah lewat jatuh tempo tapi belum dikembalikan
+                            $berjalan = 0;
+                            if ($b->status === 'Aktif' && $tampil === 'Terlambat') {
+                                $dipinjam = $b->items->where('status', 'Dipinjam')->count();
+                                $berjalan = $kalkulator->terlambat($b->batas_pengembalian, today())['jumlah'] * $dipinjam;
+                            }
                         @endphp
                         <tr style="height: 64px; border-bottom: 1px solid #E2E8F0;">
                             <td style="padding: 8px 16px;">
@@ -146,8 +163,19 @@
                                 @else
                                     <x-badge variant="success">Selesai</x-badge>
                                 @endif
+                            </td>
+                            <td style="padding: 8px 16px;">
                                 @if ($belumLunas > 0)
-                                    <p class="mt-1 text-[11px] font-medium text-red-600">Denda {{ $rp($belumLunas) }}</p>
+                                    <p class="font-semibold text-red-600">{{ $rp($belumLunas) }}</p>
+                                    <p class="mt-0.5 text-[11px] text-red-600">Belum lunas</p>
+                                @elseif ($totalDenda > 0)
+                                    <p class="font-semibold text-success">{{ $rp($totalDenda) }}</p>
+                                    <p class="mt-0.5 text-[11px] text-success">Lunas</p>
+                                @elseif ($berjalan > 0)
+                                    <p class="font-semibold text-orange-600">&asymp; {{ $rp($berjalan) }}</p>
+                                    <p class="mt-0.5 text-[11px] text-muted">Denda berjalan</p>
+                                @else
+                                    <span class="text-muted">-</span>
                                 @endif
                             </td>
                             <td style="padding: 8px 16px;">
@@ -185,7 +213,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center" style="padding: 56px 16px;">
+                            <td colspan="7" class="text-center" style="padding: 56px 16px;">
                                 <x-lucide-clipboard-list class="mx-auto size-8 text-line" />
                                 <p class="mt-3 text-sm font-medium text-ink">Belum ada transaksi</p>
                                 <p class="mt-1 text-xs text-muted">Catat peminjaman pertama lewat form di atas.</p>
@@ -221,16 +249,15 @@
         cari.addEventListener('input', cocokAnggota);
         cocokAnggota();
 
-        judul.addEventListener('change', () => {
+        // Barcode = eksemplar pertama yang tersedia untuk judul itu (server memilih yang sama saat disimpan)
+        function isiBarcode() {
             const daftar = copies.filter(c => String(c.book_id) === judul.value);
             barcode.value = daftar.length ? daftar[0].kode : '';
-            info.textContent = judul.value ? daftar.length + ' eksemplar tersedia. Barcode terisi otomatis, boleh diganti.' : 'Pilih judul untuk mengisi barcode otomatis.';
-        });
-
-        barcode.addEventListener('input', () => {
-            barcode.value = barcode.value.toUpperCase();
-            const c = copies.find(x => x.kode === barcode.value.trim());
-            if (c) { judul.value = String(c.book_id); info.textContent = 'Barcode cocok dan tersedia.'; }
-        });
+            info.textContent = judul.value
+                ? daftar.length + ' eksemplar tersedia. Barcode terisi otomatis.'
+                : 'Pilih judul buku, barcode terisi otomatis.';
+        }
+        judul.addEventListener('change', isiBarcode);
+        isiBarcode();
     </script>
 @endsection

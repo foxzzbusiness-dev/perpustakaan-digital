@@ -15,11 +15,12 @@ use App\Models\ReturnDetail;
 use App\Services\FineCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PelayananController extends Controller
 {
-    /** Awalan route & layout: 'petugas' di sini, 'admin' di controller turunan. */
+    /** Awalan route: 'petugas' di sini, 'admin' di controller turunan. */
     protected string $awalan = 'petugas';
 
     protected function rute(string $nama): string
@@ -56,13 +57,16 @@ class PelayananController extends Controller
             ->latest('tanggal_pinjam')->latest('id')
             ->paginate(6)->withQueryString();
 
+        // Urut barcode: eksemplar pertama per judul = yang akan dipinjamkan
         $copies = BookCopy::where('status', 'tersedia')->where('kondisi', '!=', 'rusak')
+            ->orderBy('kode_barcode')
             ->get(['book_id', 'kode_barcode']);
 
-        return $this->tampil('index', [   // <- berubah
+        return $this->tampil('index', [
             'borrowings' => $borrowings,
             'status'     => $status,
             'aturan'     => $aturan,
+            'kalkulator' => new FineCalculator($aturan),
             'members'    => Member::with('user')
                 ->whereHas('user', fn($u) => $u->where('status', 'active'))
                 ->get()
@@ -80,33 +84,33 @@ class PelayananController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'member_id'    => ['required', 'exists:members,id'],
-            'kode_barcode' => ['required', 'string', 'max:50'],
+            'member_id' => ['required', Rule::exists('members', 'id')->whereNull('deleted_at')],
+            'book_id'   => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
         ], [
-            'member_id.required'    => 'Pilih anggota dari daftar yang muncul.',
-            'kode_barcode.required' => 'Isi barcode eksemplar atau pilih judul buku.',
+            'member_id.required' => 'Pilih anggota dari daftar yang muncul.',
+            'member_id.exists'   => 'Anggota tidak ditemukan atau sudah diarsipkan.',
+            'book_id.required'   => 'Judul buku belum dipilih.',
+            'book_id.exists'     => 'Buku tidak ditemukan atau sudah diarsipkan.',
         ]);
 
         $aturan = LoanSetting::aktif();
         $member = Member::with('user')->findOrFail($data['member_id']);
-        $kode   = strtoupper(trim($data['kode_barcode']));
 
         $this->cekAnggota($member, $aturan);
 
-        $borrowing = DB::transaction(function () use ($member, $kode, $aturan) {
-            $copy = BookCopy::where('kode_barcode', $kode)->lockForUpdate()->first();
+        [$borrowing, $copy] = DB::transaction(function () use ($member, $data, $aturan) {
+            // Server yang memilih eksemplar: yang pertama tersedia dan tidak rusak berat
+            $copy = BookCopy::where('book_id', $data['book_id'])
+                ->where('status', 'tersedia')
+                ->where('kondisi', '!=', 'rusak')
+                ->orderBy('kode_barcode')
+                ->lockForUpdate()
+                ->first();
 
             if (! $copy) {
-                throw ValidationException::withMessages(['kode_barcode' => 'Barcode tidak ditemukan.']);
-            }
-            if ($copy->status !== 'tersedia') {
-                throw ValidationException::withMessages(['kode_barcode' => 'Eksemplar ini sedang tidak tersedia.']);
-            }
-            if ($copy->kondisi === 'rusak') {
-                throw ValidationException::withMessages(['kode_barcode' => 'Eksemplar rusak berat, tidak boleh dipinjam.']);
-            }
-            if ($copy->book?->trashed()) {
-                throw ValidationException::withMessages(['kode_barcode' => 'Buku ini sudah diarsipkan, tidak bisa dipinjam.']);
+                throw ValidationException::withMessages([
+                    'book_id' => 'Semua eksemplar buku ini sedang dipinjam atau rusak.',
+                ]);
             }
 
             $urut = Borrowing::whereDate('created_at', today())->count() + 1;
@@ -127,13 +131,13 @@ class PelayananController extends Controller
             $copy->update(['status' => 'dipinjam']);
             Book::syncStock($copy->book_id);
 
-            return $b;
+            return [$b, $copy];
         });
 
         ActivityLog::catat('Pelayanan', 'tambah', "Peminjaman {$borrowing->kode_transaksi} ({$member->user->nama_lengkap})");
 
-        return redirect()->route($this->rute('index'))   // <- berubah
-            ->with('success', "Peminjaman {$borrowing->kode_transaksi} tersimpan. Batas kembali {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
+        return redirect()->route($this->rute('index'))
+            ->with('success', "Peminjaman {$borrowing->kode_transaksi} tersimpan (barcode {$copy->kode_barcode}). Batas kembali {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
     }
 
     public function kembali(Borrowing $borrowing)
@@ -144,7 +148,7 @@ class PelayananController extends Controller
         $aturan = LoanSetting::aktif();
         $telat = (new FineCalculator($aturan))->terlambat($borrowing->batas_pengembalian, today());
 
-        return $this->tampil('kembali', compact('borrowing', 'aturan', 'telat'));   // <- berubah
+        return $this->tampil('kembali', compact('borrowing', 'aturan', 'telat'));
     }
 
     public function proses(Request $request, Borrowing $borrowing)
@@ -208,7 +212,7 @@ class PelayananController extends Controller
             $pesan .= ' Denda Rp' . number_format($total, 0, ',', '.') . ' (belum lunas).';
         }
 
-        return redirect()->route($this->rute('index'))->with('success', $pesan);   // <- berubah
+        return redirect()->route($this->rute('index'))->with('success', $pesan);
     }
 
     public function perpanjang(Borrowing $borrowing)
@@ -241,7 +245,7 @@ class PelayananController extends Controller
     public function bayar(Borrowing $borrowing)
     {
         $n = $borrowing->fines()->where('status', 'belum_lunas')->update([
-            'status' => 'lunas',
+            'status'        => 'lunas',
             'tanggal_bayar' => today(),
             'diterima_oleh' => auth()->id(),
         ]);
