@@ -141,50 +141,24 @@ class EksemplarController extends Controller
 
     public function update(Request $request, BookCopy $copy)
     {
-        $bukuLama = $copy->book_id;
-
         $data = $this->validatedEdit($request, $copy);
 
-        // Ambil buku yang dipilih.
-        $book = Book::findOrFail($data['book_id']);
+        // Buku tidak bisa dipindah: selalu memakai buku asli eksemplar ini,
+        // apa pun yang dikirim dari form.
+        $data['book_id'] = $copy->book_id;
 
-        // Buat awalan berdasarkan judul dan ISBN.
-        $awalan = $this->kodeAwalBuku($book);
+        // Buku bisa saja sudah diarsipkan, jadi ambil dengan withTrashed.
+        $book = Book::withTrashed()->findOrFail($copy->book_id);
 
-        // Ambil nomor urut barcode saat ini.
+        // Barcode: awalan buku + nomor urut yang lama (tidak berubah).
         $nomor = $this->pecahKode($copy->kode_barcode);
-
         $nomorUrut = $nomor ? $nomor[1] : 1;
 
-        // Jika buku diganti, cari nomor urut berikutnya.
-        if ($bukuLama != $book->id) {
-            $barcodeTerakhir = BookCopy::where('kode_barcode', 'like', $awalan . '-%')
-                ->lockForUpdate()
-                ->get(['kode_barcode']);
-
-            $maks = 0;
-
-            foreach ($barcodeTerakhir as $item) {
-                $p = $this->pecahKode($item->kode_barcode);
-
-                if ($p && $p[0] === $awalan) {
-                    $maks = max($maks, $p[1]);
-                }
-            }
-
-            $nomorUrut = $maks + 1;
-        }
-
-        // Bentuk barcode baru.
-        $data['kode_barcode'] = $awalan . '-' . str_pad($nomorUrut, 3, '0', STR_PAD_LEFT);
+        $data['kode_barcode'] = $this->kodeAwalBuku($book) . '-' . str_pad($nomorUrut, 3, '0', STR_PAD_LEFT);
 
         $copy->update($data);
 
         Book::syncStock($copy->book_id);
-
-        if ($bukuLama != $copy->book_id) {
-            Book::syncStock($bukuLama);
-        }
 
         return redirect()
             ->route('admin.buku.show', $copy->book_id)
@@ -216,11 +190,23 @@ class EksemplarController extends Controller
 
     private function formData(BookCopy $copy): array
     {
-        return [
-            'copy' => $copy,
+        // Buku terkunci saat edit, dan saat tambah dari halaman buku (?book_id=...)
+        $terkunci = $copy->exists || filled($copy->book_id);
 
-            // Mengambil identitas lengkap buku beserta relasinya.
-            'books' => Book::with(['publisher', 'authors'])
+        return [
+            'copy'      => $copy,
+            'kunciBuku' => $terkunci,
+
+            // Buku aktif, ditambah buku milik eksemplar ini walaupun sudah diarsipkan
+            'books' => Book::withTrashed()
+                ->with(['publisher', 'authors'])
+                ->where(function ($q) use ($copy) {
+                    $q->whereNull('deleted_at');
+
+                    if (filled($copy->book_id)) {
+                        $q->orWhere('id', $copy->book_id);
+                    }
+                })
                 ->orderBy('judul')
                 ->orderBy('id')
                 ->get(),
@@ -233,13 +219,10 @@ class EksemplarController extends Controller
         ];
     }
 
+    /** Edit: buku tidak divalidasi karena tidak bisa diubah. */
     private function validatedEdit(Request $request, BookCopy $copy): array
     {
         return $request->validate([
-            'book_id' => [
-                'required',
-                Rule::exists('books', 'id')->whereNull('deleted_at'),
-            ],
             'kode_barcode' => [
                 'required',
                 'string',
@@ -250,9 +233,6 @@ class EksemplarController extends Controller
             'kondisi'      => ['required', Rule::in($this->enumOptions('kondisi', ['bagus', 'rusak']))],
             'status'       => ['required', Rule::in($this->enumOptions('status', ['tersedia', 'dipinjam']))],
         ], [
-            'book_id.required' => 'Buku belum dipilih.',
-            'book_id.exists'   => 'Buku yang dipilih tidak valid atau sudah diarsipkan.',
-
             'kode_barcode.required' => 'Kode barcode belum diisi.',
             'kode_barcode.string'   => 'Kode barcode harus berupa teks.',
             'kode_barcode.max'      => 'Kode barcode maksimal 50 karakter.',
@@ -270,8 +250,8 @@ class EksemplarController extends Controller
     }
 
     /**
-     * Data untuk saran awalan dan pratinjau nomor di form tambah:
-     * - awalanBuku    : id buku => awalan (dari kode lama, atau dibuat dari judul)
+     * Data untuk saran awalan dan pratinjau nomor di form:
+     * - awalanBuku    : id buku => awalan
      * - maksPerAwalan : awalan  => nomor tertinggi yang sudah dipakai
      */
     private function dataBarcode(): array
@@ -292,8 +272,8 @@ class EksemplarController extends Controller
             $maks[$p[0]] = max($maks[$p[0]] ?? 0, $p[1]);
         }
 
-        // Ambil seluruh buku beserta ISBN.
-        $books = Book::orderBy('id')->get(['id', 'judul', 'isbn']);
+        // Semua buku (termasuk yang diarsipkan), supaya form eksemplar buku terarsip tetap terisi.
+        $books = Book::withTrashed()->orderBy('id')->get(['id', 'judul', 'isbn']);
 
         foreach ($books as $b) {
             $awalanBuku[$b->id] = $this->kodeAwalBuku($b);

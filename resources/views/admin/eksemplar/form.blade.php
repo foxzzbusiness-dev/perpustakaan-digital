@@ -4,9 +4,18 @@
     $edit = $copy->exists;
     $judulHalaman = $edit ? 'Edit eksemplar' : 'Tambah eksemplar';
     $pernahDipinjam = $edit ? (int) $copy->borrowing_items_count : 0;
-    $input =
-        'mt-2 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+
+    // Dikirim controller: true saat edit, dan saat tambah dari halaman buku
+    $kunciBuku = $kunciBuku ?? $edit;
+
+    $urlKembali = $copy->book_id
+        ? route('admin.buku.show', $copy->book_id)
+        : route('admin.buku.index');
+
+    $input = 'mt-2 h-10 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+    $inputKunci = 'mt-2 h-10 w-full cursor-not-allowed select-none rounded-xl border border-line bg-surface px-3 text-sm text-muted focus:outline-none';
     $label = 'block text-xs font-medium text-ink';
+    $border = fn ($f) => $errors->has($f) ? 'border-red-400' : 'border-line';
     $nama = fn($v) => ucfirst(str_replace('_', ' ', $v));
 
     $kondisiDipilih = old('kondisi', $copy->kondisi ?? ($kondisis[0] ?? null));
@@ -29,7 +38,7 @@
     </div>
 
     <div class="flex flex-wrap gap-3">
-        <x-button variant="secondary" :href="route('admin.buku.index')">
+        <x-button variant="secondary" :href="$urlKembali">
             <x-lucide-arrow-right class="size-4 rotate-180" /> Kembali ke buku
         </x-button>
     </div>
@@ -66,15 +75,16 @@
                         <div>
                             <label for="book_id" class="{{ $label }}">Buku *</label>
 
-                            <select id="book_id" name="book_id" required class="{{ $input }}">
+                            {{-- Terkunci: select tidak ikut terkirim, jadi nilainya dikirim lewat input tersembunyi --}}
+                            <select id="book_id" @if ($kunciBuku) disabled @else name="book_id" @endif
+                                class="{{ $kunciBuku ? $inputKunci : $input . ' ' . $border('book_id') }}">
                                 <option value="">Pilih buku</option>
 
                                 @foreach ($books as $b)
                                     @php
                                         $penulis = $b->authors->pluck('nama_penulis')->join(', ');
-
                                         $penerbit = $b->publisher?->nama_penerbit ?? '-';
-                                        $isbn = $b->isbn ?? '-';
+                                        $isbn = $b->isbn ?: '-';
                                         $tahun = $b->tahun_terbit ?? '-';
                                         $kode = $awalanBuku->{$b->id} ?? '-';
                                     @endphp
@@ -83,11 +93,17 @@
                                         data-penulis="{{ $penulis ?: '-' }}" data-penerbit="{{ $penerbit }}"
                                         data-isbn="{{ $isbn }}" data-tahun="{{ $tahun }}"
                                         data-kode="{{ $kode }}" @selected(old('book_id', $copy->book_id) == $b->id)>
-                                        {{ $b->judul }} — {{ $penulis ?: 'Penulis tidak tersedia' }}
-                                        — {{ $penerbit }} — {{ $tahun }} — ISBN: {{ $isbn }}
+                                        {{ $b->judul }}{{ $penulis ? ' — ' . $penulis : '' }}{{ $b->trashed() ? ' (diarsipkan)' : '' }}
                                     </option>
                                 @endforeach
                             </select>
+
+                            @if ($kunciBuku)
+                                <input type="hidden" name="book_id" value="{{ $copy->book_id }}">
+                                <p class="mt-2 text-[11px] text-muted">
+                                    Buku terkunci. Eksemplar tidak dapat dipindahkan ke buku lain.
+                                </p>
+                            @endif
 
                             @error('book_id')
                                 <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p>
@@ -95,12 +111,9 @@
 
                             {{-- Preview identitas buku --}}
                             <div id="preview-buku" class="mt-4 hidden rounded-xl border border-line bg-soft p-4">
-
                                 <div class="flex items-center gap-2">
                                     <x-lucide-book-open class="size-5 text-brand" />
-                                    <h3 class="text-sm font-semibold text-ink">
-                                        Identitas buku terpilih
-                                    </h3>
+                                    <h3 class="text-sm font-semibold text-ink">Identitas buku terpilih</h3>
                                 </div>
 
                                 <p id="preview-judul" class="mt-3 text-base font-semibold text-ink"></p>
@@ -110,22 +123,18 @@
                                         <p class="text-muted">Kode buku</p>
                                         <p id="preview-kode" class="mt-1 font-semibold text-brand"></p>
                                     </div>
-
                                     <div>
                                         <p class="text-muted">Penulis</p>
                                         <p id="preview-penulis" class="mt-1 font-medium text-ink"></p>
                                     </div>
-
                                     <div>
                                         <p class="text-muted">Penerbit</p>
                                         <p id="preview-penerbit" class="mt-1 font-medium text-ink"></p>
                                     </div>
-
                                     <div>
                                         <p class="text-muted">Tahun terbit</p>
                                         <p id="preview-tahun" class="mt-1 font-medium text-ink"></p>
                                     </div>
-
                                     <div class="sm:col-span-2">
                                         <p class="text-muted">ISBN</p>
                                         <p id="preview-isbn" class="mt-1 font-medium text-ink"></p>
@@ -137,15 +146,14 @@
                         @if ($edit)
                             <div>
                                 <label for="kode_barcode" class="{{ $label }}">Kode barcode</label>
-
-                                <input id="kode_barcode" type="text" name="kode_barcode"
+                                {{-- Dikirim ke server untuk validasi, tapi nilai akhirnya dibuat ulang oleh controller --}}
+                                <input id="kode_barcode" type="text" name="kode_barcode" readonly tabindex="-1"
                                     value="{{ old('kode_barcode', $copy->kode_barcode) }}"
-                                    class="{{ $input }} bg-gray-100" readonly>
-
+                                    onmousedown="return false" onfocus="this.blur()"
+                                    class="{{ $inputKunci }} font-semibold">
                                 <p class="mt-2 text-[11px] text-muted">
-                                    Barcode dibuat otomatis berdasarkan judul dan ISBN buku.
+                                    Barcode dibuat otomatis berdasarkan judul dan ISBN buku, dan tidak berubah.
                                 </p>
-
                                 @error('kode_barcode')
                                     <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p>
                                 @enderror
@@ -154,24 +162,22 @@
                             {{-- Mode tambah: awalan + jumlah --}}
                             <div class="grid gap-5 sm:grid-cols-2">
                                 <div>
-                                    <label for="awalan" class="{{ $label }}">Awalan kode *</label>
-                                    <input id="awalan" type="text" name="awalan" required maxlength="10"
+                                    <label for="awalan" class="{{ $label }}">Awalan kode</label>
+                                    <input id="awalan" type="text" readonly tabindex="-1"
                                         value="{{ old('awalan') }}" placeholder="Pilih buku dulu"
-                                        class="{{ $input }} uppercase" readonly>
+                                        onmousedown="return false" onfocus="this.blur()"
+                                        class="{{ $inputKunci }} uppercase">
                                     <p class="mt-2 text-[11px] text-muted">
                                         Terisi otomatis berdasarkan awalan judul dan 3 digit terakhir ISBN.
                                     </p>
-                                    @error('awalan')
-                                        <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p>
-                                    @enderror
                                 </div>
 
                                 <div>
                                     <label for="jumlah" class="{{ $label }}">Jumlah unit *</label>
-                                    <input id="jumlah" type="number" name="jumlah" required min="1"
-                                        max="100" value="{{ old('jumlah', 1) }}" class="{{ $input }}">
-                                    <p class="mt-2 text-[11px] text-muted">Berapa salinan yang ditambahkan (maksimal 100).
-                                    </p>
+                                    <input id="jumlah" type="number" name="jumlah" min="1" max="100"
+                                        value="{{ old('jumlah', 1) }}"
+                                        class="{{ $input }} {{ $border('jumlah') }}">
+                                    <p class="mt-2 text-[11px] text-muted">Berapa salinan yang ditambahkan (maksimal 100).</p>
                                     @error('jumlah')
                                         <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p>
                                     @enderror
@@ -180,14 +186,14 @@
 
                             <div class="flex gap-3 rounded-xl bg-soft p-4 text-xs text-ink">
                                 <x-lucide-barcode class="size-5 shrink-0 text-brand" />
-                                <p id="pratinjau" class="leading-relaxed">Pilih buku untuk melihat kode yang akan dibuat.
-                                </p>
+                                <p id="pratinjau" class="leading-relaxed">Pilih buku untuk melihat kode yang akan dibuat.</p>
                             </div>
                         @endif
 
                         <div>
                             <label for="bookshelf_id" class="{{ $label }}">Rak buku *</label>
-                            <select id="bookshelf_id" name="bookshelf_id" required class="{{ $input }}">
+                            <select id="bookshelf_id" name="bookshelf_id"
+                                class="{{ $input }} {{ $border('bookshelf_id') }}">
                                 <option value="">Pilih rak</option>
                                 @foreach ($shelves as $s)
                                     <option value="{{ $s->id }}" @selected(old('bookshelf_id', $copy->bookshelf_id) == $s->id)>
@@ -203,10 +209,9 @@
                         <div class="grid gap-5 sm:grid-cols-2">
                             <div>
                                 <label for="kondisi" class="{{ $label }}">Kondisi *</label>
-                                <select id="kondisi" name="kondisi" required class="{{ $input }}">
+                                <select id="kondisi" name="kondisi" class="{{ $input }} {{ $border('kondisi') }}">
                                     @foreach ($kondisis as $k)
-                                        <option value="{{ $k }}" @selected($kondisiDipilih === $k)>
-                                            {{ $nama($k) }}</option>
+                                        <option value="{{ $k }}" @selected($kondisiDipilih === $k)>{{ $nama($k) }}</option>
                                     @endforeach
                                 </select>
                                 @error('kondisi')
@@ -216,10 +221,9 @@
 
                             <div>
                                 <label for="status" class="{{ $label }}">Status *</label>
-                                <select id="status" name="status" required class="{{ $input }}">
+                                <select id="status" name="status" class="{{ $input }} {{ $border('status') }}">
                                     @foreach ($statuses as $s)
-                                        <option value="{{ $s }}" @selected($statusDipilih === $s)>
-                                            {{ $nama($s) }}</option>
+                                        <option value="{{ $s }}" @selected($statusDipilih === $s)>{{ $nama($s) }}</option>
                                     @endforeach
                                 </select>
                                 @error('status')
@@ -229,9 +233,9 @@
                         </div>
                     </div>
 
-                    <div class="mt-6 flex gap-3">
+                    <div class="mt-8 flex gap-3">
                         <x-button type="submit">Simpan eksemplar</x-button>
-                        <x-button variant="secondary" :href="route('admin.buku.index')">Batal</x-button>
+                        <x-button variant="secondary" :href="$urlKembali">Batal</x-button>
                     </div>
                 </section>
             </form>
@@ -280,14 +284,16 @@
                         <p>
                             Eksemplar yang pernah dipinjam tidak dapat dihapus agar riwayat tetap utuh.
                             @if ($pernahDipinjam > 0)
-                                <span class="font-medium text-ink">Eksemplar ini punya {{ $pernahDipinjam }} riwayat
-                                    pinjam.</span>
+                                <span class="font-medium text-ink">Eksemplar ini punya {{ $pernahDipinjam }} riwayat pinjam.</span>
                             @endif
                         </p>
                     </div>
 
                     <form method="POST" action="{{ route('admin.eksemplar.destroy', $copy) }}" class="mt-4"
-                        onsubmit="return confirm('Hapus eksemplar &quot;{{ addslashes($copy->kode_barcode) }}&quot;?')">
+                        data-konfirmasi
+                        data-judul="Hapus eksemplar ini?"
+                        data-pesan="{{ $copy->kode_barcode }} akan dihapus permanen."
+                        data-tombol="Ya, hapus">
                         @csrf @method('DELETE')
                         <x-button type="submit" variant="danger" :disabled="$pernahDipinjam > 0">Hapus eksemplar</x-button>
                     </form>
@@ -295,7 +301,6 @@
             @endif
         </div>
     </div>
-
 
     <script>
         const pilihBuku = document.getElementById('book_id');
@@ -310,7 +315,6 @@
         // ==========================================
         // 1. PREVIEW IDENTITAS BUKU
         // ==========================================
-
         function perbaruiIdentitasBuku() {
             const option = pilihBuku.options[pilihBuku.selectedIndex];
 
@@ -321,23 +325,12 @@
 
             const data = option.dataset;
 
-            document.getElementById('preview-judul').textContent =
-                data.judul || '-';
-
-            document.getElementById('preview-kode').textContent =
-                data.kode || '-';
-
-            document.getElementById('preview-penulis').textContent =
-                data.penulis || '-';
-
-            document.getElementById('preview-penerbit').textContent =
-                data.penerbit || '-';
-
-            document.getElementById('preview-tahun').textContent =
-                data.tahun || '-';
-
-            document.getElementById('preview-isbn').textContent =
-                data.isbn || '-';
+            document.getElementById('preview-judul').textContent = data.judul || '-';
+            document.getElementById('preview-kode').textContent = data.kode || '-';
+            document.getElementById('preview-penulis').textContent = data.penulis || '-';
+            document.getElementById('preview-penerbit').textContent = data.penerbit || '-';
+            document.getElementById('preview-tahun').textContent = data.tahun || '-';
+            document.getElementById('preview-isbn').textContent = data.isbn || '-';
 
             previewBuku.classList.remove('hidden');
         }
@@ -345,9 +338,7 @@
         // ==========================================
         // 2. MODE TAMBAH EKSEMPLAR
         // ==========================================
-
         @unless ($edit)
-
             const inputAwalan = document.getElementById('awalan');
             const inputJumlah = document.getElementById('jumlah');
             const pratinjau = document.getElementById('pratinjau');
@@ -356,110 +347,45 @@
                 const bookId = pilihBuku.value;
                 const jumlah = parseInt(inputJumlah.value, 10);
 
-                // Ambil awalan berdasarkan buku yang dipilih.
+                // Awalan berdasarkan buku yang dipilih.
                 const awalan = awalanBuku[bookId] || '';
-
                 inputAwalan.value = awalan;
 
                 if (!bookId || !awalan || !jumlah || jumlah < 1) {
-                    pratinjau.textContent =
-                        'Pilih buku dan masukkan jumlah eksemplar untuk melihat preview barcode.';
+                    pratinjau.textContent = 'Pilih buku dan masukkan jumlah eksemplar untuk melihat preview barcode.';
                     return;
                 }
 
                 // Nomor terakhir untuk awalan tersebut.
                 const nomorTerakhir = Number(maksPerAwalan[awalan] || 0);
-
                 const nomorMulai = nomorTerakhir + 1;
                 const nomorAkhir = nomorMulai + jumlah - 1;
 
                 const kodePertama = `${awalan}-${pad(nomorMulai)}`;
                 const kodeTerakhir = `${awalan}-${pad(nomorAkhir)}`;
 
-                if (jumlah === 1) {
-                    pratinjau.textContent =
-                        `Akan dibuat barcode: ${kodePertama}`;
-                } else {
-                    pratinjau.textContent =
-                        `Akan dibuat ${jumlah} eksemplar: ${kodePertama} sampai ${kodeTerakhir}`;
-                }
+                pratinjau.textContent = jumlah === 1
+                    ? `Akan dibuat barcode: ${kodePertama}`
+                    : `Akan dibuat ${jumlah} eksemplar: ${kodePertama} sampai ${kodeTerakhir}`;
 
                 if (nomorTerakhir > 0) {
-                    pratinjau.textContent +=
-                        `. Nomor terakhir yang sudah digunakan: ${awalan}-${pad(nomorTerakhir)}`;
+                    pratinjau.textContent += `. Nomor terakhir yang sudah digunakan: ${awalan}-${pad(nomorTerakhir)}`;
                 }
             }
 
+            // Select bisa terkunci (disabled), jadi change tidak selalu terjadi. Inisialisasi di bawah tetap jalan.
             pilihBuku.addEventListener('change', function() {
                 perbaruiIdentitasBuku();
                 perbaruiBarcodeTambah();
             });
-
             inputJumlah.addEventListener('input', perbaruiBarcodeTambah);
 
-            // Pulihkan preview ketika halaman dibuka kembali.
             perbaruiBarcodeTambah();
         @endunless
 
-
         // ==========================================
-        // 3. MODE EDIT EKSEMPLAR
+        // 3. INISIALISASI HALAMAN
         // ==========================================
-
-        @if ($edit)
-
-            const inputBarcode = document.getElementById('kode_barcode');
-
-            const barcodeLama = @json($copy->kode_barcode);
-            const bookIdLama = String(@json($copy->book_id));
-
-            function perbaruiBarcodeEdit() {
-                const bookId = String(pilihBuku.value);
-
-                if (!bookId || !pilihBuku.value) {
-                    inputBarcode.value = '';
-                    return;
-                }
-
-                // Jika buku tidak diganti, pertahankan barcode lama.
-                if (bookId === bookIdLama) {
-                    inputBarcode.value = barcodeLama;
-                    return;
-                }
-
-                // Ambil awalan dari buku tujuan.
-                const awalan = awalanBuku[bookId] || '';
-
-                if (!awalan) {
-                    inputBarcode.value = '';
-                    return;
-                }
-
-                // Cari nomor terakhir yang sudah digunakan.
-                const nomorTerakhir = Number(maksPerAwalan[awalan] || 0);
-
-                // Nomor berikutnya otomatis.
-                const nomorBerikutnya = nomorTerakhir + 1;
-
-                inputBarcode.value =
-                    `${awalan}-${pad(nomorBerikutnya)}`;
-            }
-
-            pilihBuku.addEventListener('change', function() {
-                perbaruiIdentitasBuku();
-                perbaruiBarcodeEdit();
-            });
-
-            // Preview ketika halaman edit pertama kali dibuka.
-            perbaruiBarcodeEdit();
-        @endif
-
-
-        // ==========================================
-        // 4. INISIALISASI HALAMAN
-        // ==========================================
-
         perbaruiIdentitasBuku();
     </script>
-
 @endsection
