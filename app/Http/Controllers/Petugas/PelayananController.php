@@ -23,6 +23,12 @@ class PelayananController extends Controller
     /** Awalan route: 'petugas' di sini, 'admin' di controller turunan. */
     protected string $awalan = 'petugas';
 
+    /** Batas atas lama peminjaman (hari) yang boleh diinput. */
+    protected int $maksLamaPinjam = 30;
+
+    /** Batas jumlah baris judul dalam satu transaksi. */
+    protected int $maksBaris = 20;
+
     protected function rute(string $nama): string
     {
         return $this->awalan . '.pelayanan.' . $nama;
@@ -57,60 +63,111 @@ class PelayananController extends Controller
             ->latest('tanggal_pinjam')->latest('id')
             ->paginate(6)->withQueryString();
 
-        // Urut barcode: eksemplar pertama per judul = yang akan dipinjamkan
+        // Eksemplar yang bisa dipinjam, urut barcode: yang paling depan dipinjamkan lebih dulu
         $copies = BookCopy::where('status', 'tersedia')->where('kondisi', '!=', 'rusak')
             ->orderBy('kode_barcode')
             ->get(['book_id', 'kode_barcode']);
+
+        $tersedia = $copies->groupBy('book_id')->map->count();
+
+        // Jumlah buku yang sedang dipinjam tiap anggota (untuk menampilkan sisa kuota)
+        $sedang = BorrowingItem::where('borrowing_items.status', 'Dipinjam')
+            ->join('borrowings', 'borrowings.id', '=', 'borrowing_items.borrowing_id')
+            ->selectRaw('borrowings.member_id as member_id, count(*) as n')
+            ->groupBy('borrowings.member_id')
+            ->pluck('n', 'member_id');
 
         return $this->tampil('index', [
             'borrowings' => $borrowings,
             'status'     => $status,
             'aturan'     => $aturan,
+            'maksLama'   => $this->maksLamaPinjam,
             'kalkulator' => new FineCalculator($aturan),
             'members'    => Member::with('user')
                 ->whereHas('user', fn($u) => $u->where('status', 'active'))
                 ->get()
                 ->map(fn($m) => [
-                    'id'    => $m->id,
-                    'kartu' => $m->nomor_kartu_anggota,
-                    'label' => $m->nomor_kartu_anggota . ' · ' . $m->user->nama_lengkap,
+                    'id'     => $m->id,
+                    'kartu'  => $m->nomor_kartu_anggota,
+                    'label'  => $m->nomor_kartu_anggota . ' · ' . $m->user->nama_lengkap,
+                    'maks'   => (int) $m->maksimal_peminjaman,
+                    'sedang' => (int) ($sedang[$m->id] ?? 0),
                 ])->values(),
-            'books'      => Book::whereIn('id', $copies->pluck('book_id')->unique())
-                ->orderBy('judul')->get(['id', 'judul']),
+            'books'      => Book::whereIn('id', $tersedia->keys())
+                ->orderBy('judul')->get(['id', 'judul'])
+                ->map(fn($b) => [
+                    'id'       => $b->id,
+                    'judul'    => $b->judul,
+                    'tersedia' => (int) $tersedia[$b->id],
+                ])->values(),
             'copies'     => $copies->map(fn($c) => ['kode' => $c->kode_barcode, 'book_id' => $c->book_id])->values(),
         ]);
     }
 
     public function store(Request $request)
     {
+        // Rapikan indeks baris (baris yang dihapus di form meninggalkan celah)
+        $request->merge(['items' => array_values((array) $request->input('items', []))]);
+
         $data = $request->validate([
-            'member_id' => ['required', Rule::exists('members', 'id')->whereNull('deleted_at')],
-            'book_id'   => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'member_id'       => ['required', Rule::exists('members', 'id')->whereNull('deleted_at')],
+            'lama_pinjam'     => ['required', 'integer', 'min:1', 'max:' . $this->maksLamaPinjam],
+            'items'           => ['required', 'array', 'min:1', 'max:' . $this->maksBaris],
+            'items.*.book_id' => ['required', 'distinct', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'items.*.jumlah'  => ['required', 'integer', 'min:1', 'max:20'],
         ], [
             'member_id.required' => 'Pilih anggota dari daftar yang muncul.',
             'member_id.exists'   => 'Anggota tidak ditemukan atau sudah diarsipkan.',
-            'book_id.required'   => 'Judul buku belum dipilih.',
-            'book_id.exists'     => 'Buku tidak ditemukan atau sudah diarsipkan.',
+
+            'lama_pinjam.required' => 'Lama peminjaman belum diisi.',
+            'lama_pinjam.integer'  => 'Lama peminjaman harus berupa angka bulat.',
+            'lama_pinjam.min'      => 'Lama peminjaman minimal 1 hari.',
+            'lama_pinjam.max'      => "Lama peminjaman maksimal {$this->maksLamaPinjam} hari.",
+
+            'items.required' => 'Pilih minimal satu buku.',
+            'items.min'      => 'Pilih minimal satu buku.',
+            'items.max'      => "Maksimal {$this->maksBaris} judul dalam satu transaksi.",
+
+            'items.*.book_id.required' => 'Ada baris yang judul bukunya belum dipilih.',
+            'items.*.book_id.distinct' => 'Judul yang sama dipilih lebih dari sekali. Gabungkan jadi satu baris dan atur jumlahnya.',
+            'items.*.book_id.exists'   => 'Ada buku yang tidak ditemukan atau sudah diarsipkan.',
+
+            'items.*.jumlah.required' => 'Jumlah eksemplar belum diisi.',
+            'items.*.jumlah.integer'  => 'Jumlah eksemplar harus berupa angka bulat.',
+            'items.*.jumlah.min'      => 'Jumlah eksemplar minimal 1.',
+            'items.*.jumlah.max'      => 'Jumlah per judul maksimal 20 eksemplar.',
         ]);
 
-        $aturan = LoanSetting::aktif();
-        $member = Member::with('user')->findOrFail($data['member_id']);
+        $aturan    = LoanSetting::aktif();
+        $member    = Member::with('user')->findOrFail($data['member_id']);
+        $totalBaru = (int) collect($data['items'])->sum('jumlah');
 
-        $this->cekAnggota($member, $aturan);
+        $this->cekAnggota($member, $aturan, $totalBaru);
 
-        [$borrowing, $copy] = DB::transaction(function () use ($member, $data, $aturan) {
-            // Server yang memilih eksemplar: yang pertama tersedia dan tidak rusak berat
-            $copy = BookCopy::where('book_id', $data['book_id'])
-                ->where('status', 'tersedia')
-                ->where('kondisi', '!=', 'rusak')
-                ->orderBy('kode_barcode')
-                ->lockForUpdate()
-                ->first();
+        [$borrowing, $total] = DB::transaction(function () use ($member, $data, $aturan) {
+            // Pilih dan kunci semua eksemplar lebih dulu, supaya kalau ada yang kurang tidak ada yang tersimpan setengah
+            $terpilih = [];
 
-            if (! $copy) {
-                throw ValidationException::withMessages([
-                    'book_id' => 'Semua eksemplar buku ini sedang dipinjam atau rusak.',
-                ]);
+            foreach ($data['items'] as $i => $it) {
+                $jumlah = (int) $it['jumlah'];
+
+                $copies = BookCopy::where('book_id', $it['book_id'])
+                    ->where('status', 'tersedia')
+                    ->where('kondisi', '!=', 'rusak')
+                    ->orderBy('kode_barcode')
+                    ->lockForUpdate()
+                    ->limit($jumlah)
+                    ->get();
+
+                if ($copies->count() < $jumlah) {
+                    $judul = Book::find($it['book_id'])?->judul ?? 'buku ini';
+
+                    throw ValidationException::withMessages([
+                        "items.{$i}.jumlah" => "Stok “{$judul}” hanya {$copies->count()} eksemplar tersedia, sedangkan diminta {$jumlah}.",
+                    ]);
+                }
+
+                $terpilih[] = $copies;
             }
 
             $urut = Borrowing::whereDate('created_at', today())->count() + 1;
@@ -123,21 +180,33 @@ class PelayananController extends Controller
                 'member_id'          => $member->id,
                 'petugas_id'         => auth()->id(),
                 'tanggal_pinjam'     => today(),
-                'batas_pengembalian' => today()->addDays($aturan->lama_pinjam_hari),
+                'batas_pengembalian' => today()->addDays((int) $data['lama_pinjam']),
                 'status'             => 'Aktif',
             ]);
 
-            $b->items()->create(['book_copy_id' => $copy->id, 'status' => 'Dipinjam']);
-            $copy->update(['status' => 'dipinjam']);
-            Book::syncStock($copy->book_id);
+            $total = 0;
+            $bookIds = [];
 
-            return [$b, $copy];
+            foreach ($terpilih as $copies) {
+                foreach ($copies as $copy) {
+                    $b->items()->create(['book_copy_id' => $copy->id, 'status' => 'Dipinjam']);
+                    $copy->update(['status' => 'dipinjam']);
+                    $bookIds[$copy->book_id] = true;
+                    $total++;
+                }
+            }
+
+            foreach (array_keys($bookIds) as $bookId) {
+                Book::syncStock($bookId);
+            }
+
+            return [$b, $total];
         });
 
-        ActivityLog::catat('Pelayanan', 'tambah', "Peminjaman {$borrowing->kode_transaksi} ({$member->user->nama_lengkap})");
+        ActivityLog::catat('Pelayanan', 'tambah', "Peminjaman {$borrowing->kode_transaksi} ({$member->user->nama_lengkap}, {$total} eksemplar)");
 
         return redirect()->route($this->rute('index'))
-            ->with('success', "Peminjaman {$borrowing->kode_transaksi} tersimpan (barcode {$copy->kode_barcode}). Batas kembali {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
+            ->with('success', "Peminjaman {$borrowing->kode_transaksi} tersimpan ({$total} eksemplar, {$data['lama_pinjam']} hari). Batas kembali {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
     }
 
     public function kembali(Borrowing $borrowing)
@@ -265,17 +334,20 @@ class PelayananController extends Controller
             ->whereHas('borrowing', fn($q) => $q->where('member_id', $memberId))->exists();
     }
 
-    private function cekAnggota(Member $member, LoanSetting $aturan): void
+    private function cekAnggota(Member $member, LoanSetting $aturan, int $totalBaru): void
     {
         $pesan = null;
 
         $sedangPinjam = BorrowingItem::where('status', 'Dipinjam')
             ->whereHas('borrowing', fn($q) => $q->where('member_id', $member->id))->count();
 
+        $sisa = max(0, $member->maksimal_peminjaman - $sedangPinjam);
+
         if ($member->user?->status !== 'active') {
             $pesan = 'Akun anggota tidak aktif.';
-        } elseif ($sedangPinjam >= $member->maksimal_peminjaman) {
-            $pesan = "Batas pinjam tercapai ({$sedangPinjam} dari {$member->maksimal_peminjaman} buku).";
+        } elseif ($sedangPinjam + $totalBaru > $member->maksimal_peminjaman) {
+            $pesan = "Kuota pinjam anggota {$member->maksimal_peminjaman} buku, sedang dipinjam {$sedangPinjam}, sisa {$sisa}. "
+                . "Permintaan {$totalBaru} eksemplar melebihi kuota. Ubah “Maksimal peminjaman” di Data Anggota bila perlu.";
         } elseif ($this->dendaBelumLunas($member->id)) {
             $pesan = 'Anggota masih punya denda belum lunas. Selesaikan dulu lewat tombol Terima denda.';
         } elseif (Borrowing::where('member_id', $member->id)->where('status', 'Aktif')
