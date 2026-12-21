@@ -28,7 +28,7 @@
         <div class="flex items-start justify-between gap-3">
             <div>
                 <h2 class="text-sm font-semibold text-ink">Peminjaman baru</h2>
-                <p class="mt-1 text-[11px] text-muted">Pilih anggota, lalu satu atau beberapa judul buku beserta jumlahnya. Nomor kartu dan barcode terisi otomatis.</p>
+                <p class="mt-1 text-[11px] text-muted">Pilih anggota dulu, lalu judul buku dan eksemplar yang dipinjam.</p>
             </div>
             <x-badge variant="info">Satu transaksi</x-badge>
         </div>
@@ -39,29 +39,25 @@
 
             {{-- Anggota --}}
             <p class="text-[10px] font-semibold uppercase tracking-wider text-muted">Anggota</p>
-            <div class="mt-2 grid gap-5 sm:grid-cols-2">
-                <div>
-                    <label for="cari_anggota" class="{{ $label }}">Anggota</label>
-                    <input id="cari_anggota" list="daftar-anggota" value="{{ old('cari_anggota') }}" name="cari_anggota"
-                           placeholder="Cari nama atau nomor kartu" class="{{ $input }} {{ $border('member_id') }}">
-                    <datalist id="daftar-anggota">
-                        @foreach ($members as $m)
-                            <option value="{{ $m['label'] }}"></option>
-                        @endforeach
-                    </datalist>
-                    <p id="info-kuota" class="mt-1.5 text-[11px] text-muted"></p>
-                    @error('member_id') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="kartu" class="{{ $label }}">Nomor kartu anggota</label>
-                    <input id="kartu" type="text" readonly tabindex="-1" placeholder="Terisi otomatis"
-                           title="Terisi otomatis dari anggota yang dipilih"
-                           onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
-                </div>
+            <div class="mt-2">
+                <label for="cari_anggota" class="{{ $label }}">Anggota *</label>
+                <input id="cari_anggota" list="daftar-anggota" value="{{ old('cari_anggota') }}" name="cari_anggota"
+                       placeholder="Cari nama atau nomor kartu" class="{{ $input }} {{ $border('member_id') }}">
+                <datalist id="daftar-anggota">
+                    @foreach ($members as $m)
+                        <option value="{{ $m['label'] }}"></option>
+                    @endforeach
+                </datalist>
+                <p id="info-kuota" class="mt-1.5 text-[11px] text-muted"></p>
+                @error('member_id') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
             </div>
 
             {{-- Buku (bisa banyak) --}}
             <p class="mt-6 text-[10px] font-semibold uppercase tracking-wider text-muted">Buku yang dipinjam</p>
+
+            <p id="catatan-anggota" class="mt-2 rounded-xl bg-orange-50 px-4 py-3 text-xs text-orange-700">
+                Pilih anggota terlebih dahulu untuk memilih buku.
+            </p>
 
             @if ($errItem->isNotEmpty())
                 <div class="mt-2 rounded-xl bg-red-50 px-4 py-3 text-xs text-red-700">
@@ -77,7 +73,7 @@
 
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <button type="button" id="tambah-item"
-                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-4 text-xs font-semibold text-ink hover:bg-surface">
+                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                     <x-lucide-plus class="size-4" /> Tambah buku lain
                 </button>
                 <p id="ringkasan-item" class="text-[11px] text-muted">Belum ada buku dipilih.</p>
@@ -92,16 +88,16 @@
                            onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
                 </div>
                 <div>
-                    <label for="lama_pinjam" class="{{ $label }}">Lama peminjaman (hari)</label>
+                    <label for="lama_pinjam" class="{{ $label }}">Lama peminjaman (hari) *</label>
                     <input id="lama_pinjam" type="number" name="lama_pinjam" min="1" max="{{ $maksLama }}"
-                           value="{{ old('lama_pinjam', $aturan->lama_pinjam_hari) }}"
+                           value="{{ old('lama_pinjam') }}" placeholder="Contoh: {{ $aturan->lama_pinjam_hari }}"
                            class="{{ $input }} {{ $border('lama_pinjam') }}">
-                    <p class="mt-1.5 text-[11px] text-muted">Standar {{ $aturan->lama_pinjam_hari }} hari, maksimal {{ $maksLama }} hari.</p>
+                    <p class="mt-1.5 text-[11px] text-muted">Wajib diisi. Standar {{ $aturan->lama_pinjam_hari }} hari, maksimal {{ $maksLama }} hari.</p>
                     @error('lama_pinjam') <p class="mt-1.5 text-[11px] text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="tgl_kembali" class="{{ $label }}">Tanggal pengembalian</label>
-                    <input id="tgl_kembali" type="text" readonly tabindex="-1"
+                    <input id="tgl_kembali" type="text" readonly tabindex="-1" placeholder="Terisi otomatis"
                            title="Dihitung otomatis dari lama peminjaman"
                            onmousedown="return false" onfocus="this.blur()" class="{{ $inputKunci }}">
                 </div>
@@ -263,7 +259,7 @@
         const copies = @json($copies);
         const hariIni = @json(today()->toDateString());
         const maksLama = {{ $maksLama }};
-        const awal = @json(old('items', [['book_id' => '', 'jumlah' => 1]]));
+        const awal = Object.values(@json(old('items', [['book_id' => '', 'copy_ids' => []]])));
         const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
         const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -271,129 +267,190 @@
         // ---------- Anggota ----------
         const cari = document.getElementById('cari_anggota');
         const memberId = document.getElementById('member_id');
-        const kartu = document.getElementById('kartu');
         const infoKuota = document.getElementById('info-kuota');
+        const catatan = document.getElementById('catatan-anggota');
         let anggota = null;
+
+        const sisaKuota = () => anggota ? Math.max(0, anggota.maks - anggota.sedang) : 0;
 
         function cocokAnggota() {
             const v = cari.value.trim().toLowerCase();
             anggota = members.find(x => x.label.toLowerCase() === v || x.kartu.toLowerCase() === v) || null;
             memberId.value = anggota ? anggota.id : '';
-            kartu.value = anggota ? anggota.kartu : '';
-            infoKuota.textContent = anggota
-                ? `Sedang dipinjam ${anggota.sedang} dari ${anggota.maks} buku. Sisa kuota ${Math.max(0, anggota.maks - anggota.sedang)} buku.`
-                : '';
+
+            if (!anggota) {
+                infoKuota.textContent = '';
+            } else if (sisaKuota() === 0) {
+                infoKuota.textContent = `Kuota pinjam habis (${anggota.sedang} dari ${anggota.maks} buku). Anggota belum bisa meminjam lagi.`;
+                infoKuota.className = 'mt-1.5 text-[11px] font-medium text-red-600';
+            } else {
+                infoKuota.textContent = `Sedang dipinjam ${anggota.sedang} dari ${anggota.maks} buku. Sisa kuota ${sisaKuota()} buku.`;
+                infoKuota.className = 'mt-1.5 text-[11px] text-muted';
+            }
         }
-        cari.addEventListener('input', () => { cocokAnggota(); perbarui(); });
+
+        // Kalau anggota diganti dan kuotanya lebih kecil, kurangi centang dari yang paling akhir
+        function pangkasKuota() {
+            const dicentang = [...daftar.querySelectorAll('[data-copy]:checked')];
+            let lebih = dicentang.length - sisaKuota();
+            while (lebih > 0) {
+                dicentang.pop().checked = false;
+                lebih--;
+            }
+        }
+
+        cari.addEventListener('input', () => {
+            cocokAnggota();
+            pangkasKuota();
+            perbarui();
+        });
 
         // ---------- Baris buku ----------
         const daftar = document.getElementById('daftar-item');
-        const kelasInput = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+        const tombolTambah = document.getElementById('tambah-item');
+        const kelasInput = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted';
         let nomor = 0;
+
+        function isiEksemplar(baris, bookId, terpilih) {
+            const idx = baris.dataset.idx;
+            const wadah = baris.querySelector('[data-daftar]');
+            const milik = copies.filter(c => String(c.book_id) === String(bookId));
+
+            wadah.innerHTML = milik.map(c => `
+                <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs text-ink has-[:checked]:border-brand has-[:checked]:bg-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+                    <input type="checkbox" name="items[${idx}][copy_ids][]" value="${c.id}" data-copy
+                           class="size-4 rounded border-line text-brand focus:ring-brand"
+                           ${terpilih.includes(String(c.id)) ? 'checked' : ''}>
+                    <span class="font-semibold">${esc(c.kode)}</span>
+                </label>`).join('');
+
+            baris.querySelector('[data-eks]').classList.toggle('hidden', milik.length === 0);
+        }
 
         function tambahItem(nilai) {
             const i = nomor++;
             const baris = document.createElement('div');
             baris.dataset.baris = '1';
+            baris.dataset.idx = i;
             baris.className = 'rounded-xl border border-line p-4';
             baris.innerHTML = `
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div class="flex items-end gap-3">
                     <div class="flex-1">
-                        <label class="block text-xs font-medium text-ink">Judul buku</label>
+                        <label class="block text-xs font-medium text-ink">Judul buku *</label>
                         <select name="items[${i}][book_id]" data-pilih class="mt-2 ${kelasInput}">
                             <option value="">Pilih judul buku</option>
                             ${books.map(b => `<option value="${b.id}">${esc(b.judul)} (${b.tersedia} tersedia)</option>`).join('')}
                         </select>
                     </div>
-                    <div class="sm:w-32">
-                        <label class="block text-xs font-medium text-ink">Jumlah</label>
-                        <input type="number" name="items[${i}][jumlah]" min="1" value="1" data-jumlah class="mt-2 ${kelasInput}">
-                    </div>
-                    <button type="button" data-hapus title="Hapus baris"
-                            class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line text-muted hover:bg-surface hover:text-red-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    <button type="button" data-hapus title="Hapus buku ini"
+                            class="h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white"
+                            style="display:flex">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                     </button>
                 </div>
-                <p data-info class="mt-2 text-[11px] text-muted">Pilih judul buku.</p>`;
+
+                <div data-eks class="mt-4 hidden">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-xs font-medium text-ink">Pilih eksemplar yang dipinjam</p>
+                        <button type="button" data-semua class="cursor-pointer text-[11px] font-semibold text-brand hover:underline">Pilih semua</button>
+                    </div>
+                    <div data-daftar class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+                </div>
+
+                <p data-info class="mt-3 text-[11px] text-muted">Pilih judul buku.</p>`;
             daftar.appendChild(baris);
 
             baris.querySelector('[data-pilih]').value = nilai.book_id ?? '';
-            baris.querySelector('[data-jumlah]').value = nilai.jumlah || 1;
-        }
-
-        function pratinjauBarcode(bookId, n) {
-            const kode = copies.filter(c => String(c.book_id) === String(bookId)).map(c => c.kode).slice(0, n);
-            if (!kode.length) return '';
-            return kode.length <= 3
-                ? kode.join(', ')
-                : `${kode[0]}, ${kode[1]}, ..., ${kode[kode.length - 1]} (${kode.length} barcode)`;
+            isiEksemplar(baris, baris.querySelector('[data-pilih]').value, (nilai.copy_ids || []).map(String));
         }
 
         function perbarui() {
             const baris = [...daftar.querySelectorAll('[data-baris]')];
+            const sisa = sisaKuota();
+            const aktif = !!anggota && sisa > 0;
             const dipilih = baris.map(r => r.querySelector('[data-pilih]').value).filter(Boolean);
-            let total = 0;
+            const total = daftar.querySelectorAll('[data-copy]:checked').length;
             let judul = 0;
+
+            catatan.classList.toggle('hidden', !!anggota);
 
             baris.forEach((r) => {
                 const pilih = r.querySelector('[data-pilih]');
-                const jml = r.querySelector('[data-jumlah]');
                 const info = r.querySelector('[data-info]');
                 const b = books.find(x => String(x.id) === pilih.value);
+                const centang = r.querySelectorAll('[data-copy]:checked').length;
+
+                // Buku tidak bisa dipilih sebelum anggota dipilih (atau kalau kuotanya habis)
+                pilih.disabled = !aktif;
 
                 // Judul yang sudah dipilih di baris lain tidak bisa dipilih lagi
                 [...pilih.options].forEach((o) => {
                     o.disabled = o.value !== '' && o.value !== pilih.value && dipilih.includes(o.value);
                 });
 
-                if (!b) {
-                    jml.removeAttribute('max');
+                // Kalau kuota sudah penuh, eksemplar yang belum dicentang dikunci
+                r.querySelectorAll('[data-copy]').forEach((cb) => {
+                    cb.disabled = !aktif || (!cb.checked && total >= sisa);
+                });
+
+                // Tombol hapus hanya muncul kalau ada lebih dari satu baris
+                r.querySelector('[data-hapus]').style.display = baris.length > 1 ? 'flex' : 'none';
+
+                if (!anggota) {
+                    info.textContent = 'Pilih anggota terlebih dahulu.';
+                } else if (sisa === 0) {
+                    info.textContent = 'Kuota pinjam anggota sudah habis.';
+                } else if (!b) {
                     info.textContent = 'Pilih judul buku.';
-                    return;
+                } else {
+                    info.textContent = `${b.tersedia} eksemplar tersedia, dipilih ${centang}.`;
                 }
 
-                jml.max = b.tersedia;
-                let n = parseInt(jml.value, 10) || 0;
-                if (n > b.tersedia) {
-                    n = b.tersedia;
-                    jml.value = n;
-                }
-
-                info.textContent = `Tersedia ${b.tersedia} eksemplar.` + (n > 0 ? ` Barcode: ${pratinjauBarcode(b.id, n)}` : '');
-                total += n;
-                judul++;
+                if (b) judul++;
             });
 
+            tombolTambah.disabled = !aktif || total >= sisa || baris.length >= books.length;
+
             const ringkas = document.getElementById('ringkasan-item');
-            let teks = total > 0 ? `Total ${total} eksemplar dari ${judul} judul.` : 'Belum ada buku dipilih.';
-            let lebih = false;
-
-            if (anggota && total > anggota.maks - anggota.sedang) {
-                lebih = true;
-                teks += ` Melebihi sisa kuota anggota (${Math.max(0, anggota.maks - anggota.sedang)} buku).`;
+            if (!anggota) {
+                ringkas.textContent = 'Pilih anggota terlebih dahulu.';
+            } else if (total > 0) {
+                ringkas.textContent = `Total ${total} eksemplar dari ${judul} judul. Sisa kuota setelah ini ${Math.max(0, sisa - total)} buku.`;
+            } else {
+                ringkas.textContent = `Belum ada eksemplar dipilih. Maksimal ${sisa} buku.`;
             }
-
-            ringkas.textContent = teks;
-            ringkas.className = 'text-[11px] ' + (lebih ? 'font-medium text-red-600' : 'text-muted');
         }
 
-        daftar.addEventListener('input', perbarui);
-        daftar.addEventListener('change', perbarui);
-        daftar.addEventListener('click', (e) => {
-            const tombol = e.target.closest('[data-hapus]');
-            if (!tombol) return;
-
-            const baris = tombol.closest('[data-baris]');
-            if (daftar.querySelectorAll('[data-baris]').length > 1) {
-                baris.remove();
-            } else {
-                baris.querySelector('[data-pilih]').value = '';
-                baris.querySelector('[data-jumlah]').value = 1;
+        daftar.addEventListener('change', (e) => {
+            if (e.target.matches('[data-pilih]')) {
+                isiEksemplar(e.target.closest('[data-baris]'), e.target.value, []);
             }
             perbarui();
         });
-        document.getElementById('tambah-item').addEventListener('click', () => {
-            tambahItem({ book_id: '', jumlah: 1 });
+
+        daftar.addEventListener('click', (e) => {
+            const hapus = e.target.closest('[data-hapus]');
+            const semua = e.target.closest('[data-semua]');
+
+            if (hapus) {
+                hapus.closest('[data-baris]').remove();
+                perbarui();
+            }
+
+            if (semua) {
+                let sisaLonggar = sisaKuota() - daftar.querySelectorAll('[data-copy]:checked').length;
+                semua.closest('[data-baris]').querySelectorAll('[data-copy]').forEach((cb) => {
+                    if (!cb.checked && sisaLonggar > 0) {
+                        cb.checked = true;
+                        sisaLonggar--;
+                    }
+                });
+                perbarui();
+            }
+        });
+
+        tombolTambah.addEventListener('click', () => {
+            tambahItem({ book_id: '', copy_ids: [] });
             perbarui();
         });
 
@@ -404,18 +461,19 @@
         function hitungTanggal() {
             const hari = parseInt(lama.value, 10);
             if (!hari || hari < 1) {
-                tglKembali.value = '-';
+                tglKembali.value = '';
                 return;
             }
             const [y, m, d] = hariIni.split('-').map(Number);
             const tgl = new Date(y, m - 1, d + hari);
             tglKembali.value = `${tgl.getDate()} ${bulan[tgl.getMonth()]} ${tgl.getFullYear()}`;
         }
+
         lama.addEventListener('input', hitungTanggal);
         lama.addEventListener('change', () => {
-            // Setelah selesai mengetik, rapikan ke batas yang diizinkan
+            // Dibiarkan kosong kalau kosong. Kalau terisi, dirapikan ke batas yang diizinkan.
             const hari = parseInt(lama.value, 10);
-            if (!hari || hari < 1) lama.value = 1;
+            if (lama.value !== '' && hari < 1) lama.value = 1;
             if (hari > maksLama) lama.value = maksLama;
             hitungTanggal();
         });
@@ -423,6 +481,7 @@
         // ---------- Inisialisasi ----------
         awal.forEach(tambahItem);
         cocokAnggota();
+        pangkasKuota();
         perbarui();
         hitungTanggal();
     </script>

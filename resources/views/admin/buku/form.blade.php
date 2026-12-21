@@ -64,9 +64,12 @@
 
                         <div>
                             <label for="isbn" class="{{ $label }}">ISBN</label>
-                            <input type="text" name="isbn" value="{{ old('isbn', $book->isbn) }}"
-                                class="{{ $input }}">
-                            <p class="mt-1 text-[11px] text-muted">Gunakan ISBN unik untuk setiap buku. (Opsional)</p>
+                            <input id="isbn" type="text" name="isbn" value="{{ old('isbn', $book->isbn) }}"
+                                inputmode="numeric" maxlength="20" autocomplete="off"
+                                placeholder="Contoh: 978-602-452-698-6"
+                                oninput="this.value = this.value.replace(/[^0-9-]/g, '')" class="{{ $input }}">
+                            <p class="mt-1 text-[11px] text-muted">Opsional. Hanya angka dan tanda hubung (-), 10 atau 13
+                                angka.</p>
                             @error('isbn')
                                 <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>
                             @enderror
@@ -177,9 +180,10 @@
 
                     <div class="mt-4 space-y-4">
                         <div>
-                            <label class="{{ $label }}">Penerbit *</label>
-                            <select name="publisher_id" class="{{ $input }}" required>
-                                <option value="">Pilih penerbit</option>
+                            <label class="{{ $label }}">Penerbit <span
+                                    class="font-normal text-muted">(opsional)</span></label>
+                            <select name="publisher_id" class="{{ $input }}">
+                                <option value="">Tanpa penerbit</option>
                                 @foreach ($publishers as $p)
                                     <option value="{{ $p->id }}" @selected(old('publisher_id', $book->publisher_id) == $p->id)>
                                         {{ $p->nama_penerbit }}</option>
@@ -210,7 +214,8 @@
                         </div>
 
                         <div>
-                            <label class="{{ $label }}">Penulis</label>
+                            <label class="{{ $label }}">Penulis *</label>
+
                             <div class="mt-1.5 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-line p-2">
                                 @forelse ($authors as $a)
                                     <label
@@ -218,17 +223,31 @@
                                         <input type="checkbox" name="penulis[]" value="{{ $a->id }}"
                                             class="size-4 rounded border-line text-brand focus:ring-brand"
                                             @checked(in_array($a->id, $penulisTerpilih))>
+
                                         <span class="text-sm text-ink">{{ $a->nama_penulis }}</span>
+
                                         @if ($a->biografi)
-                                            <span
-                                                class="block text-[11px] text-muted">{{ \Illuminate\Support\Str::limit($a->biografi, 45) }}</span>
+                                            <span class="block text-[11px] text-muted">
+                                                {{ \Illuminate\Support\Str::limit($a->biografi, 45) }}
+                                            </span>
                                         @endif
                                     </label>
                                 @empty
-                                    <p class="px-2 py-1.5 text-xs text-muted">Belum ada data penulis.</p>
+                                    <p class="px-2 py-1.5 text-xs text-muted">
+                                        Belum ada data penulis.
+                                    </p>
                                 @endforelse
                             </div>
+
+                            <p class="mt-1 text-[11px] text-muted">
+                                Pilih minimal satu penulis.
+                            </p>
+
                             @error('penulis')
+                                <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>
+                            @enderror
+
+                            @error('penulis.*')
                                 <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>
                             @enderror
                         </div>

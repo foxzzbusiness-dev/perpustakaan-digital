@@ -63,14 +63,14 @@ class PelayananController extends Controller
             ->latest('tanggal_pinjam')->latest('id')
             ->paginate(6)->withQueryString();
 
-        // Eksemplar yang bisa dipinjam, urut barcode: yang paling depan dipinjamkan lebih dulu
+        // Semua eksemplar yang bisa dipinjam, urut barcode
         $copies = BookCopy::where('status', 'tersedia')->where('kondisi', '!=', 'rusak')
             ->orderBy('kode_barcode')
-            ->get(['book_id', 'kode_barcode']);
+            ->get(['id', 'book_id', 'kode_barcode']);
 
         $tersedia = $copies->groupBy('book_id')->map->count();
 
-        // Jumlah buku yang sedang dipinjam tiap anggota (untuk menampilkan sisa kuota)
+        // Jumlah buku yang sedang dipinjam tiap anggota (untuk sisa kuota)
         $sedang = BorrowingItem::where('borrowing_items.status', 'Dipinjam')
             ->join('borrowings', 'borrowings.id', '=', 'borrowing_items.borrowing_id')
             ->selectRaw('borrowings.member_id as member_id, count(*) as n')
@@ -100,7 +100,11 @@ class PelayananController extends Controller
                     'judul'    => $b->judul,
                     'tersedia' => (int) $tersedia[$b->id],
                 ])->values(),
-            'copies'     => $copies->map(fn($c) => ['kode' => $c->kode_barcode, 'book_id' => $c->book_id])->values(),
+            'copies'     => $copies->map(fn($c) => [
+                'id'      => $c->id,
+                'kode'    => $c->kode_barcode,
+                'book_id' => $c->book_id,
+            ])->values(),
         ]);
     }
 
@@ -110,13 +114,14 @@ class PelayananController extends Controller
         $request->merge(['items' => array_values((array) $request->input('items', []))]);
 
         $data = $request->validate([
-            'member_id'       => ['required', Rule::exists('members', 'id')->whereNull('deleted_at')],
-            'lama_pinjam'     => ['required', 'integer', 'min:1', 'max:' . $this->maksLamaPinjam],
-            'items'           => ['required', 'array', 'min:1', 'max:' . $this->maksBaris],
-            'items.*.book_id' => ['required', 'distinct', Rule::exists('books', 'id')->whereNull('deleted_at')],
-            'items.*.jumlah'  => ['required', 'integer', 'min:1', 'max:20'],
+            'member_id'          => ['required', Rule::exists('members', 'id')->whereNull('deleted_at')],
+            'lama_pinjam'        => ['required', 'integer', 'min:1', 'max:' . $this->maksLamaPinjam],
+            'items'              => ['required', 'array', 'min:1', 'max:' . $this->maksBaris],
+            'items.*.book_id'    => ['required', 'distinct', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'items.*.copy_ids'   => ['required', 'array', 'min:1'],
+            'items.*.copy_ids.*' => ['integer', 'distinct', Rule::exists('book_copies', 'id')],
         ], [
-            'member_id.required' => 'Pilih anggota dari daftar yang muncul.',
+            'member_id.required' => 'Anggota belum dipilih. Pilih anggota dari daftar yang muncul.',
             'member_id.exists'   => 'Anggota tidak ditemukan atau sudah diarsipkan.',
 
             'lama_pinjam.required' => 'Lama peminjaman belum diisi.',
@@ -129,41 +134,39 @@ class PelayananController extends Controller
             'items.max'      => "Maksimal {$this->maksBaris} judul dalam satu transaksi.",
 
             'items.*.book_id.required' => 'Ada baris yang judul bukunya belum dipilih.',
-            'items.*.book_id.distinct' => 'Judul yang sama dipilih lebih dari sekali. Gabungkan jadi satu baris dan atur jumlahnya.',
+            'items.*.book_id.distinct' => 'Judul yang sama dipilih lebih dari sekali. Gabungkan jadi satu baris.',
             'items.*.book_id.exists'   => 'Ada buku yang tidak ditemukan atau sudah diarsipkan.',
 
-            'items.*.jumlah.required' => 'Jumlah eksemplar belum diisi.',
-            'items.*.jumlah.integer'  => 'Jumlah eksemplar harus berupa angka bulat.',
-            'items.*.jumlah.min'      => 'Jumlah eksemplar minimal 1.',
-            'items.*.jumlah.max'      => 'Jumlah per judul maksimal 20 eksemplar.',
+            'items.*.copy_ids.required' => 'Ada judul buku yang belum dipilih eksemplarnya. Centang minimal satu eksemplar.',
+            'items.*.copy_ids.min'      => 'Ada judul buku yang belum dipilih eksemplarnya. Centang minimal satu eksemplar.',
+            'items.*.copy_ids.*.exists'   => 'Ada eksemplar yang tidak ditemukan.',
+            'items.*.copy_ids.*.distinct' => 'Ada eksemplar yang dipilih lebih dari sekali.',
         ]);
 
         $aturan    = LoanSetting::aktif();
         $member    = Member::with('user')->findOrFail($data['member_id']);
-        $totalBaru = (int) collect($data['items'])->sum('jumlah');
+        $totalBaru = (int) collect($data['items'])->sum(fn($it) => count($it['copy_ids']));
 
         $this->cekAnggota($member, $aturan, $totalBaru);
 
         [$borrowing, $total] = DB::transaction(function () use ($member, $data, $aturan) {
-            // Pilih dan kunci semua eksemplar lebih dulu, supaya kalau ada yang kurang tidak ada yang tersimpan setengah
+            // Pilih dan kunci semua eksemplar lebih dulu, supaya kalau ada yang bermasalah tidak ada yang tersimpan setengah
             $terpilih = [];
 
             foreach ($data['items'] as $i => $it) {
-                $jumlah = (int) $it['jumlah'];
+                $ids = array_map('intval', $it['copy_ids']);
 
-                $copies = BookCopy::where('book_id', $it['book_id'])
+                $copies = BookCopy::whereIn('id', $ids)
+                    ->where('book_id', $it['book_id'])          // harus benar milik judul ini
                     ->where('status', 'tersedia')
                     ->where('kondisi', '!=', 'rusak')
                     ->orderBy('kode_barcode')
                     ->lockForUpdate()
-                    ->limit($jumlah)
                     ->get();
 
-                if ($copies->count() < $jumlah) {
-                    $judul = Book::find($it['book_id'])?->judul ?? 'buku ini';
-
+                if ($copies->count() !== count($ids)) {
                     throw ValidationException::withMessages([
-                        "items.{$i}.jumlah" => "Stok “{$judul}” hanya {$copies->count()} eksemplar tersedia, sedangkan diminta {$jumlah}.",
+                        "items.{$i}.copy_ids" => 'Ada eksemplar yang sudah dipinjam orang lain atau tidak tersedia. Muat ulang halaman, lalu pilih lagi.',
                     ]);
                 }
 

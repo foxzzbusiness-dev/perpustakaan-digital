@@ -171,19 +171,18 @@ class BukuController extends Controller
 
     private function validated(Request $request, ?Book $book = null): array
     {
-        $request->merge(['isbn' => trim((string) $request->input('isbn')) ?: null]);
         $v = $request->validate([
             'judul' => ['required', 'string', 'max:200'],
             'isbn'  => [
                 'nullable',
                 'string',
                 'max:20',
-                'regex:/^[0-9Xx\-\s]+$/',
+                'regex:/^[0-9\-]+$/',   // hanya angka dan tanda hubung
                 function ($attribute, $value, $fail) {
-                    $digits = preg_replace('/[\s\-]/', '', $value);
+                    $digits = str_replace('-', '', $value);
 
-                    if (! preg_match('/^(\d{13}|\d{9}[\dXx])$/', $digits)) {
-                        $fail('ISBN harus terdiri dari 10 atau 13 digit.');
+                    if (! preg_match('/^(\d{10}|\d{13})$/', $digits)) {
+                        $fail('ISBN harus terdiri dari 10 atau 13 angka (tanda hubung tidak dihitung).');
                     }
                 },
                 Rule::unique('books', 'isbn')->ignore($book?->id),
@@ -194,25 +193,29 @@ class BukuController extends Controller
             'bahasa'         => ['required', 'string', 'max:50'],
             'jumlah_halaman' => ['required', 'integer', 'min:1'],
             'harga'          => ['required', 'numeric', 'min:0'],
-            'publisher_id'   => [
-                'required',
+
+            // Penerbit opsional
+            'publisher_id' => [
+                'nullable',
                 Rule::exists('publishers', 'id')->whereNull('deleted_at'),
             ],
-            'kategori'       => ['required', 'array', 'min:1'],
-            'kategori.*'     => ['exists:categories,id'],
-            'penulis'        => ['nullable', 'array'],
-            'penulis.*'      => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
-            'cover'          => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+
+            // Kategori dan penulis wajib, minimal satu
+            'kategori'   => ['required', 'array', 'min:1'],
+            'kategori.*' => ['exists:categories,id'],
+            'penulis'    => ['required', 'array', 'min:1'],
+            'penulis.*'  => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
+
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'judul.required' => 'Judul buku belum diisi.',
             'judul.string'   => 'Judul buku harus berupa teks.',
             'judul.max'      => 'Judul buku maksimal 200 karakter.',
 
-            'isbn.required' => 'ISBN belum diisi.',
-            'isbn.string'   => 'ISBN harus berupa teks.',
-            'isbn.max'      => 'ISBN maksimal 20 karakter.',
-            'isbn.regex'    => 'ISBN hanya boleh berisi angka dan tanda hubung (-).',
-            'isbn.unique'   => 'ISBN ini sudah dipakai buku lain (termasuk buku yang diarsipkan).',
+            'isbn.string' => 'ISBN harus berupa teks.',
+            'isbn.max'    => 'ISBN maksimal 20 karakter.',
+            'isbn.regex'  => 'ISBN hanya boleh berisi angka dan tanda hubung (-).',
+            'isbn.unique' => 'ISBN ini sudah dipakai buku lain (termasuk buku yang diarsipkan).',
 
             'deskripsi.string' => 'Deskripsi harus berupa teks.',
 
@@ -235,16 +238,17 @@ class BukuController extends Controller
             'harga.numeric'  => 'Harga harus berupa angka.',
             'harga.min'      => 'Harga tidak boleh negatif.',
 
-            'publisher_id.required' => 'Penerbit belum dipilih.',
-            'publisher_id.exists'   => 'Penerbit yang dipilih tidak valid atau sudah dihapus.',
+            'publisher_id.exists' => 'Penerbit yang dipilih tidak valid atau sudah diarsipkan.',
 
             'kategori.required' => 'Pilih minimal satu kategori.',
             'kategori.array'    => 'Format kategori tidak valid.',
             'kategori.min'      => 'Pilih minimal satu kategori.',
             'kategori.*.exists' => 'Kategori yang dipilih tidak valid.',
 
+            'penulis.required' => 'Pilih minimal satu penulis.',
             'penulis.array'    => 'Format penulis tidak valid.',
-            'penulis.*.exists' => 'Penulis yang dipilih tidak valid atau sudah dihapus.',
+            'penulis.min'      => 'Pilih minimal satu penulis.',
+            'penulis.*.exists' => 'Penulis yang dipilih tidak valid atau sudah diarsipkan.',
 
             'cover.image' => 'File cover harus berupa gambar JPG atau PNG.',
             'cover.mimes' => 'Cover harus berformat JPG, JPEG, atau PNG.',
@@ -261,10 +265,12 @@ class BukuController extends Controller
                 'bahasa',
                 'jumlah_halaman',
                 'harga',
-                'publisher_id',
-            ])->all(),
+            ])->all() + [
+                // Dipastikan ada supaya mengosongkan penerbit/ISBN saat edit benar-benar tersimpan
+                'publisher_id' => $v['publisher_id'] ?? null,
+            ],
             'kategori' => $v['kategori'],
-            'penulis'  => $v['penulis'] ?? [],
+            'penulis'  => $v['penulis'],
         ];
     }
 
