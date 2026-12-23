@@ -188,10 +188,10 @@ class BukuController extends Controller
                 Rule::unique('books', 'isbn')->ignore($book?->id),
             ],
             'deskripsi'      => ['nullable', 'string'],
-            'tahun_terbit'   => ['required', 'integer', 'between:1900,' . (now()->year + 1)],
+            'tahun_terbit'   => ['nullable', 'integer', 'between:1900,' . (now()->year + 1)],
             'edisi'          => ['nullable', 'string', 'max:50'],
             'bahasa'         => ['required', 'string', 'max:50'],
-            'jumlah_halaman' => ['required', 'integer', 'min:1'],
+            'jumlah_halaman' => ['nullable', 'integer', 'min:1'],
             'harga'          => ['required', 'numeric', 'min:0'],
 
             // Penerbit opsional
@@ -203,7 +203,7 @@ class BukuController extends Controller
             // Kategori dan penulis wajib, minimal satu
             'kategori'   => ['required', 'array', 'min:1'],
             'kategori.*' => ['exists:categories,id'],
-            'penulis'    => ['required', 'array', 'min:1'],
+            'penulis'    => ['nullable', 'array', 'min:1'],
             'penulis.*'  => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
 
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
@@ -270,7 +270,7 @@ class BukuController extends Controller
                 'publisher_id' => $v['publisher_id'] ?? null,
             ],
             'kategori' => $v['kategori'],
-            'penulis'  => $v['penulis'],
+            'penulis'  => $v['penulis'] ?? [],
         ];
     }
 

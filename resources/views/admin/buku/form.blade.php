@@ -86,7 +86,7 @@
 
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label class="{{ $label }}">Tahun terbit *</label>
+                                <label class="{{ $label }}">Tahun terbit</label>
                                 <input type="number" name="tahun_terbit"
                                     value="{{ old('tahun_terbit', $book->tahun_terbit) }}" class="{{ $input }}"
                                     required>
@@ -111,7 +111,7 @@
                                 @enderror
                             </div>
                             <div>
-                                <label class="{{ $label }}">Jumlah halaman *</label>
+                                <label class="{{ $label }}">Jumlah halaman</label>
                                 <input type="number" name="jumlah_halaman" min="1"
                                     value="{{ old('jumlah_halaman', $book->jumlah_halaman) }}" class="{{ $input }}"
                                     required>
@@ -214,7 +214,7 @@
                         </div>
 
                         <div>
-                            <label class="{{ $label }}">Penulis *</label>
+                            <label class="{{ $label }}">Penulis</label>
 
                             <div class="mt-1.5 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-line p-2">
                                 @forelse ($authors as $a)
