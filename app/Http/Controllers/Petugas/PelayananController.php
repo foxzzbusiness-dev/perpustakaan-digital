@@ -227,13 +227,29 @@ class PelayananController extends Controller
     {
         abort_if($borrowing->status !== 'Aktif', 404);
 
-        $request->validate([
-            'kondisi'   => ['required', 'array'],
+        $data = $request->validate([
+            'pilih'     => ['required', 'array', 'min:1'],
+            'pilih.*'   => ['integer', 'distinct'],
+            'kondisi'   => ['nullable', 'array'],
             'kondisi.*' => ['in:bagus,rusak_ringan,rusak,hilang'],
+        ], [
+            'pilih.required'  => 'Pilih minimal satu buku yang dikembalikan.',
+            'pilih.min'       => 'Pilih minimal satu buku yang dikembalikan.',
+            'kondisi.*.in'    => 'Kondisi buku yang dipilih tidak valid.',
         ]);
 
+        // Hanya eksemplar milik transaksi ini yang masih dipinjam
+        $items = $borrowing->items()
+            ->where('status', 'Dipinjam')
+            ->whereIn('id', $data['pilih'])
+            ->with('bookCopy.book')
+            ->get();
+
+        if ($items->count() !== count($data['pilih'])) {
+            return back()->with('error', 'Ada buku yang sudah dikembalikan sebelumnya. Muat ulang halaman, lalu pilih lagi.');
+        }
+
         $calc  = new FineCalculator(LoanSetting::aktif());
-        $items = $borrowing->items()->where('status', 'Dipinjam')->with('bookCopy.book')->get();
         $total = 0.0;
 
         DB::transaction(function () use ($request, $borrowing, $items, $calc, &$total) {
@@ -270,16 +286,28 @@ class PelayananController extends Controller
                     : ['status' => 'tersedia', 'kondisi' => $kondisi]);
             }
 
-            $borrowing->update(['status' => 'Selesai', 'tanggal_dikembalikan' => today()]);
+            // Transaksi selesai hanya kalau semua buku sudah kembali
+            if ($borrowing->items()->where('status', 'Dipinjam')->doesntExist()) {
+                $borrowing->update(['status' => 'Selesai', 'tanggal_dikembalikan' => today()]);
+            }
         });
 
         foreach ($items->pluck('bookCopy.book_id')->unique() as $bookId) {
             Book::syncStock($bookId);
         }
 
-        ActivityLog::catat('Pelayanan', 'tambah', "Pengembalian {$borrowing->kode_transaksi}");
+        $sisa = $borrowing->items()->where('status', 'Dipinjam')->count();
 
-        $pesan = 'Pengembalian dicatat.';
+        ActivityLog::catat(
+            'Pelayanan',
+            'tambah',
+            "Pengembalian {$borrowing->kode_transaksi} ({$items->count()} eksemplar" . ($sisa ? ", sisa {$sisa}" : ', selesai') . ')'
+        );
+
+        $pesan = $sisa === 0
+            ? 'Semua buku sudah dikembalikan. Transaksi selesai.'
+            : "{$items->count()} buku dikembalikan. Sisa {$sisa} buku masih dipinjam.";
+
         if ($total > 0) {
             $pesan .= ' Denda Rp' . number_format($total, 0, ',', '.') . ' (belum lunas).';
         }
@@ -297,7 +325,7 @@ class PelayananController extends Controller
             $hari < 1 || $hari > $maks => "Lama perpanjangan harus 1 sampai {$maks} hari.",
             $borrowing->status !== 'Aktif' => 'Transaksi ini sudah selesai.',
             $borrowing->batas_pengembalian->lt(today()) => 'Sudah lewat jatuh tempo, tidak bisa diperpanjang.',
-            $borrowing->jumlah_perpanjangan >= $aturan->maks_perpanjangan_kali => 'Batas perpanjangan sudah terpakai.',
+            $borrowing->batas_pengembalian->gt(today()->addDays(3)) => 'Perpanjangan hanya bisa dilakukan 3 hari sebelum jatuh tempo.',
             $this->dendaBelumLunas($borrowing->member_id) => 'Anggota masih punya denda belum lunas.',
             default => null,
         };

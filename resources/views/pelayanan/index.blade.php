@@ -385,10 +385,22 @@
                                     @endif
                                 </p>
 
+                                @php
+                                    $belum = $b->items->where('status', 'Dipinjam')->count();
+                                @endphp
+
                                 <p class="mt-0.5 text-[11px] text-muted">
-                                    {{ $b->items->count() }} eksemplar &bull;
-                                    {{ $b->items->first()?->bookCopy?->kode_barcode ?? '-' }}
-                                    {{ $b->items->count() > 1 ? ' dst.' : '' }}
+                                    {{ $b->items->count() }} eksemplar
+
+                                    @if ($b->status === 'Aktif' && $belum < $b->items->count())
+                                        &bull;
+                                        <span class="font-medium text-orange-600">
+                                            {{ $belum }} belum kembali
+                                        </span>
+                                    @else
+                                        &bull;
+                                        {{ $b->items->first()?->bookCopy?->kode_barcode ?? '-' }}{{ $b->items->count() > 1 ? ' dst.' : '' }}
+                                    @endif
                                 </p>
                             </td>
 
@@ -464,7 +476,7 @@
                                         </a>
 
                                         {{-- Perpanjang --}}
-                                        @if ($tampil === 'Aktif' && $b->jumlah_perpanjangan < $aturan->maks_perpanjangan_kali)
+                                        @if ($tampil === 'Aktif')
                                             <button type="button" title="Perpanjang peminjaman"
                                                 aria-label="Perpanjang peminjaman"
                                                 data-perpanjang="{{ route($awalan . '.pelayanan.perpanjang', $b) }}"
@@ -811,11 +823,11 @@
                                    placeholder="Cari kode eksemplar di ${esc(b ? b.judul : 'buku')}..."
                                    class="h-8 w-full rounded-lg border border-line bg-surface/60 px-2.5 text-xs text-ink placeholder:text-muted focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/20">
                             ${query ? `
-                                                            <span class="shrink-0 text-[10px] font-medium text-amber-700">${jumlahCocok} cocok</span>
-                                                            <button type="button" data-reset-eks="${bId}" class="shrink-0 cursor-pointer text-[11px] font-medium text-muted hover:text-ink">
-                                                                Reset
-                                                            </button>
-                                                        ` : ''}
+                                                                    <span class="shrink-0 text-[10px] font-medium text-amber-700">${jumlahCocok} cocok</span>
+                                                                    <button type="button" data-reset-eks="${bId}" class="shrink-0 cursor-pointer text-[11px] font-medium text-muted hover:text-ink">
+                                                                        Reset
+                                                                    </button>
+                                                                ` : ''}
                         </div>
 
                         <div data-list-eks="${bId}"
