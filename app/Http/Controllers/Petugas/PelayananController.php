@@ -287,11 +287,14 @@ class PelayananController extends Controller
         return redirect()->route($this->rute('index'))->with('success', $pesan);
     }
 
-    public function perpanjang(Borrowing $borrowing)
+    public function perpanjang(Request $request, Borrowing $borrowing)
     {
         $aturan = LoanSetting::aktif();
+        $maks   = (int) $aturan->maks_perpanjangan_hari;
+        $hari   = (int) $request->input('hari');
 
         $alasan = match (true) {
+            $hari < 1 || $hari > $maks => "Lama perpanjangan harus 1 sampai {$maks} hari.",
             $borrowing->status !== 'Aktif' => 'Transaksi ini sudah selesai.',
             $borrowing->batas_pengembalian->lt(today()) => 'Sudah lewat jatuh tempo, tidak bisa diperpanjang.',
             $borrowing->jumlah_perpanjangan >= $aturan->maks_perpanjangan_kali => 'Batas perpanjangan sudah terpakai.',
@@ -304,14 +307,14 @@ class PelayananController extends Controller
         }
 
         $borrowing->update([
-            'batas_pengembalian'  => $borrowing->batas_pengembalian->copy()->addDays($aturan->maks_perpanjangan_hari),
+            'batas_pengembalian'  => $borrowing->batas_pengembalian->copy()->addDays($hari),
             'jumlah_perpanjangan' => $borrowing->jumlah_perpanjangan + 1,
-            'hari_perpanjangan'   => $borrowing->hari_perpanjangan + $aturan->maks_perpanjangan_hari,
+            'hari_perpanjangan'   => $borrowing->hari_perpanjangan + $hari,
         ]);
 
-        ActivityLog::catat('Pelayanan', 'ubah', "Perpanjangan {$borrowing->kode_transaksi}");
+        ActivityLog::catat('Pelayanan', 'ubah', "Perpanjangan {$borrowing->kode_transaksi} (+{$hari} hari)");
 
-        return back()->with('success', "Diperpanjang {$aturan->maks_perpanjangan_hari} hari. Batas baru {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
+        return back()->with('success', "Diperpanjang {$hari} hari. Batas baru {$borrowing->batas_pengembalian->isoFormat('D MMM YYYY')}.");
     }
 
     public function bayar(Borrowing $borrowing)

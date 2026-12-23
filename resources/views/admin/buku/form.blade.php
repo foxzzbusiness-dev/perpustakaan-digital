@@ -214,7 +214,8 @@
                         </div>
 
                         <div>
-                            <label class="{{ $label }}">Penulis</label>
+                            <label class="{{ $label }}">Penulis <span
+                                    class="font-normal text-muted">(opsional)</span></label></label>
 
                             <div class="mt-1.5 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-line p-2">
                                 @forelse ($authors as $a)
