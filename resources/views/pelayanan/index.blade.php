@@ -22,139 +22,9 @@
 @section('breadcrumb', 'Pelayanan')
 
 @section('content')
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <style>
-        .buku-eks-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 20px;
-            align-items: start;
-        }
-
-        @media (min-width: 768px) {
-            .buku-eks-grid {
-                grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-            }
-        }
-
-        .buku-eks-grid>div {
-            min-width: 0;
-        }
-
-        /* Rapikan Select2 Multiple & tanda silang */
-        .select2-container {
-            width: 100% !important;
-        }
-
-        .select2-container--default .select2-selection--multiple {
-            position: relative;
-            min-height: 40px;
-            max-height: 132px;
-            overflow-y: auto;
-            border-radius: 0.75rem;
-            border: 1px solid #E2E8F0;
-            background-color: #FFFFFF;
-            padding: 5px 10px;
-            font-size: 0.875rem;
-            display: block;
-        }
-
-        .select2-container--default.select2-container--focus .select2-selection--multiple {
-            border-color: #2563EB;
-            box-shadow: 0 0 0 2px rgb(37 99 235 / 0.2);
-        }
-
-        .select2-container--default.select2-container--disabled .select2-selection--multiple {
-            background-color: #F8FAFC;
-            cursor: not-allowed;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-            padding: 0;
-            margin: 0;
-            width: 100%;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            max-width: 100%;
-            background-color: #EFF6FF;
-            border: 1px solid #BFDBFE;
-            color: #1D4ED8;
-            border-radius: 0.5rem;
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 3px 8px;
-            margin: 0;
-            line-height: 1.25;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice span {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
-            order: 2;
-            position: static;
-            float: none;
-            margin: 0;
-            padding: 0;
-            border: none;
-            background: transparent;
-            color: #1D4ED8;
-            font-size: 0.875rem;
-            line-height: 1;
-            flex-shrink: 0;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
-            background: transparent;
-            color: #DC2626;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__clear {
-            display: none;
-        }
-
-        .select2-container--default .select2-search--inline {
-            display: inline-flex;
-            align-items: center;
-            flex: 1 1 140px;
-            min-width: 120px;
-            margin: 0;
-        }
-
-        .select2-container--default .select2-search--inline .select2-search__field {
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            height: 28px !important;
-            line-height: 28px !important;
-            font-size: 0.875rem !important;
-            color: #0F172A;
-            text-align: left !important;
-        }
-
-        .select2-container--default .select2-search--inline .select2-search__field::placeholder {
-            color: #94A3B8;
-            text-align: left;
-        }
-
-        .select2-dropdown {
-            border-color: #E2E8F0;
-            border-radius: 0.75rem;
-            font-size: 0.875rem;
-            overflow: hidden;
-        }
-    </style>
+    @push('head')
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    @endpush
 
     <div>
         <h1 class="text-2xl font-bold text-ink">Pelayanan peminjaman</h1>
@@ -210,9 +80,9 @@
             @endif
 
             <div class="mt-2 rounded-xl border border-line p-4">
-                <div class="buku-eks-grid">
+                <div class="grid items-start gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                     {{-- Kiri: Judul buku --}}
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center justify-between gap-2">
                             <label for="pilih_buku" class="{{ $label }}">Judul buku *</label>
                             <button type="button" id="bersihkan-buku"
@@ -220,7 +90,7 @@
                                 Hapus semua
                             </button>
                         </div>
-                        <div class="mt-2">
+                        <div class="pilih-buku mt-2">
                             <select id="pilih_buku" multiple="multiple" class="w-full">
                                 @foreach ($books as $b)
                                     <option value="{{ $b['id'] }}">{{ $b['judul'] }} ({{ $b['tersedia'] }}
@@ -234,7 +104,7 @@
                     </div>
 
                     {{-- Kanan: Daftar eksemplar dari judul terpilih --}}
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center justify-between gap-2">
                             <span class="{{ $label }}">Eksemplar tersedia</span>
                             <span id="label-jumlah-eks" class="shrink-0 text-[11px] text-muted">0 dipilih</span>
@@ -657,135 +527,141 @@
         </dialog>
     </section>
 
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script>
-        const members = @json($members);
-        const books = @json($books);
-        const copies = @json($copies);
-        const hariIni = @json(today()->toDateString());
-        const maksLama = {{ $maksLama }};
-        const oldItems = Object.values(@json(old('items', [])));
-        const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        // Hanya angka, maksimal 2 digit, dan langsung dipaksa ke batas atas (ketik 40, jadi 30)
-        function batasiAngka(el, maks) {
-            let v = el.value.replace(/\D/g, '').slice(0, 2).replace(/^0+(?=\d)/, '');
-            if (v !== '' && parseInt(v, 10) > maks) v = String(maks);
-            el.value = v;
-        }
-        const MAKS_TAMPIL_EKS = 6; // 3 baris x 2 kolom; sisanya diakses lewat scroll
-
-        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        })[c]);
-
-        // ---------- Anggota ----------
-        const cari = document.getElementById('cari_anggota');
-        const memberId = document.getElementById('member_id');
-        const infoKuota = document.getElementById('info-kuota');
-        const catatan = document.getElementById('catatan-anggota');
-        let anggota = null;
-
-        const sisaKuota = () => anggota ? Math.max(0, anggota.maks - anggota.sedang) : 0;
-
-        function cocokAnggota() {
-            const v = cari.value.trim().toLowerCase();
-            anggota = members.find(x => x.label.toLowerCase() === v || x.kartu.toLowerCase() === v) || null;
-            memberId.value = anggota ? anggota.id : '';
-
-            if (!anggota) {
-                infoKuota.textContent = '';
-            } else if (sisaKuota() === 0) {
-                infoKuota.textContent =
-                    `Kuota pinjam habis (${anggota.sedang} dari ${anggota.maks} buku). Anggota belum bisa meminjam lagi.`;
-                infoKuota.className = 'mt-1.5 text-[11px] font-medium text-red-600';
-            } else {
-                infoKuota.textContent =
-                    `Sedang dipinjam ${anggota.sedang} dari ${anggota.maks} buku. Sisa kuota ${sisaKuota()} buku.`;
-                infoKuota.className = 'mt-1.5 text-[11px] text-muted';
+    @push('scripts')
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <script>
+            const members = @json($members);
+            const books = @json($books);
+            const copies = @json($copies);
+            const hariIni = @json(today()->toDateString());
+            const maksLama = {{ $maksLama }};
+            const oldItems = Object.values(@json(old('items', [])));
+            const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            // Hanya angka, maksimal 2 digit, dan langsung dipaksa ke batas atas (ketik 40, jadi 30)
+            function batasiAngka(el, maks) {
+                let v = el.value.replace(/\D/g, '').slice(0, 2).replace(/^0+(?=\d)/, '');
+                if (v !== '' && parseInt(v, 10) > maks) v = String(maks);
+                el.value = v;
             }
-        }
+            const MAKS_TAMPIL_EKS = 6; // 3 baris x 2 kolom; sisanya diakses lewat scroll
 
-        // ---------- Select2 Judul Buku & Daftar Eksemplar ----------
-        const $buku = $('#pilih_buku');
-        const bersihkanBuku = document.getElementById('bersihkan-buku');
-        const wadahEks = document.getElementById('daftar-eksemplar');
-        const labelEks = document.getElementById('label-jumlah-eks');
-        const hiddenItems = document.getElementById('hidden-items');
-        const ringkas = document.getElementById('ringkasan-item');
-        let terpilihCopyIds = new Set();
-        const cariPerBuku = {}; // { [bookId]: string }
+            const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[c]);
 
-        $buku.select2({
-            placeholder: 'Cari dan pilih judul buku...',
-            width: '100%'
-        });
+            // ---------- Anggota ----------
+            const cari = document.getElementById('cari_anggota');
+            const memberId = document.getElementById('member_id');
+            const infoKuota = document.getElementById('info-kuota');
+            const catatan = document.getElementById('catatan-anggota');
+            let anggota = null;
 
-        function rapikanFieldSelect2() {
-            const field = document.querySelector('.select2-container--open .select2-search__field') ||
-                document.querySelector('.select2-search__field');
-            if (field) {
-                field.style.width = '100%';
-                field.style.textAlign = 'left';
+            const sisaKuota = () => anggota ? Math.max(0, anggota.maks - anggota.sedang) : 0;
+
+            function cocokAnggota() {
+                const v = cari.value.trim().toLowerCase();
+                anggota = members.find(x => x.label.toLowerCase() === v || x.kartu.toLowerCase() === v) || null;
+                memberId.value = anggota ? anggota.id : '';
+
+                if (!anggota) {
+                    infoKuota.textContent = '';
+                } else if (sisaKuota() === 0) {
+                    infoKuota.textContent =
+                        `Kuota pinjam habis (${anggota.sedang} dari ${anggota.maks} buku). Anggota belum bisa meminjam lagi.`;
+                    infoKuota.className = 'mt-1.5 text-[11px] font-medium text-red-600';
+                } else {
+                    infoKuota.textContent =
+                        `Sedang dipinjam ${anggota.sedang} dari ${anggota.maks} buku. Sisa kuota ${sisaKuota()} buku.`;
+                    infoKuota.className = 'mt-1.5 text-[11px] text-muted';
+                }
             }
-        }
 
-        $buku.on('select2:open', rapikanFieldSelect2);
+            // ---------- Select2 Judul Buku & Daftar Eksemplar ----------
+            const $buku = $('#pilih_buku');
+            const bersihkanBuku = document.getElementById('bersihkan-buku');
+            const wadahEks = document.getElementById('daftar-eksemplar');
+            const labelEks = document.getElementById('label-jumlah-eks');
+            const hiddenItems = document.getElementById('hidden-items');
+            const ringkas = document.getElementById('ringkasan-item');
+            let terpilihCopyIds = new Set();
+            const cariPerBuku = {}; // { [bookId]: string }
 
-        function renderEksemplar() {
-            const bookIds = ($buku.val() || []).map(String);
+            $buku.select2({
+                placeholder: 'Cari dan pilih judul buku...',
+                width: '100%',
+                dropdownCssClass: 'dropdown-buku',
+                language: {
+                    noResults: () => 'Buku tidak ditemukan',
+                    searching: () => 'Mencari...',
+                },
+            });
 
-            bersihkanBuku.classList.toggle('hidden', bookIds.length === 0);
+            function rapikanFieldSelect2() {
+                const field = document.querySelector('.select2-container--open .select2-search__field') ||
+                    document.querySelector('.select2-search__field');
+                if (field) {
+                    field.style.width = '100%';
+                    field.style.textAlign = 'left';
+                }
+            }
 
-            const validCopyIds = new Set(
-                copies
-                .filter(c => bookIds.includes(String(c.book_id)) && terpilihCopyIds.has(String(c.id)))
-                .map(c => String(c.id))
-            );
-            terpilihCopyIds = validCopyIds;
+            $buku.on('select2:open', rapikanFieldSelect2);
 
-            if (bookIds.length === 0) {
-                wadahEks.innerHTML = `
+            function renderEksemplar() {
+                const bookIds = ($buku.val() || []).map(String);
+
+                bersihkanBuku.classList.toggle('hidden', bookIds.length === 0);
+
+                const validCopyIds = new Set(
+                    copies
+                    .filter(c => bookIds.includes(String(c.book_id)) && terpilihCopyIds.has(String(c.id)))
+                    .map(c => String(c.id))
+                );
+                terpilihCopyIds = validCopyIds;
+
+                if (bookIds.length === 0) {
+                    wadahEks.innerHTML = `
                     <div class="flex min-h-[40px] items-center justify-center rounded-lg border border-dashed border-line bg-white px-4 text-center text-xs text-muted">
                         Pilih judul buku di sebelah kiri untuk melihat daftar eksemplar.
                     </div>`;
-                return;
-            }
+                    return;
+                }
 
-            wadahEks.innerHTML = bookIds.map((bId) => {
-                const b = books.find(x => String(x.id) === bId);
-                const milik = copies.filter(c => String(c.book_id) === bId);
-                const jumlahTerpilihBuku = milik.filter(c => terpilihCopyIds.has(String(c.id))).length;
-                const semuaTerpilih = milik.length > 0 && jumlahTerpilihBuku === milik.length;
-                const query = (cariPerBuku[bId] || '').trim().toLowerCase();
+                wadahEks.innerHTML = bookIds.map((bId) => {
+                    const b = books.find(x => String(x.id) === bId);
+                    const milik = copies.filter(c => String(c.book_id) === bId);
+                    const jumlahTerpilihBuku = milik.filter(c => terpilihCopyIds.has(String(c.id))).length;
+                    const semuaTerpilih = milik.length > 0 && jumlahTerpilihBuku === milik.length;
+                    const query = (cariPerBuku[bId] || '').trim().toLowerCase();
 
-                // Urutkan: yang cocok dengan pencarian di atas, tapi tetap tampilkan semua (dibatasi scroll)
-                const terurut = query ? [...milik].sort((a, bCopy) => {
-                        const aMatch = String(a.kode).toLowerCase().includes(query) ? 0 : 1;
-                        const bMatch = String(bCopy.kode).toLowerCase().includes(query) ? 0 : 1;
-                        return aMatch - bMatch;
-                    }) :
-                    milik;
+                    // Urutkan: yang cocok dengan pencarian di atas, tapi tetap tampilkan semua (dibatasi scroll)
+                    const terurut = query ? [...milik].sort((a, bCopy) => {
+                            const aMatch = String(a.kode).toLowerCase().includes(query) ? 0 : 1;
+                            const bMatch = String(bCopy.kode).toLowerCase().includes(query) ? 0 : 1;
+                            return aMatch - bMatch;
+                        }) :
+                        milik;
 
-                const jumlahCocok = query ?
-                    milik.filter(c => String(c.kode).toLowerCase().includes(query)).length :
-                    0;
+                    const jumlahCocok = query ?
+                        milik.filter(c => String(c.kode).toLowerCase().includes(query)).length :
+                        0;
 
-                const sisaScroll = Math.max(0, milik.length - MAKS_TAMPIL_EKS);
+                    const sisaScroll = Math.max(0, milik.length - MAKS_TAMPIL_EKS);
 
-                const rowsHtml = terurut.length > 0 ?
-                    terurut.map((c) => {
-                        const checked = terpilihCopyIds.has(String(c.id)) ? 'checked' : '';
-                        const cocok = query && String(c.kode).toLowerCase().includes(query);
-                        const highlightClass = cocok ?
-                            'border-amber-400 bg-amber-50/70 ring-1 ring-amber-300' :
-                            'border-line bg-white';
+                    const rowsHtml = terurut.length > 0 ?
+                        terurut.map((c) => {
+                            const checked = terpilihCopyIds.has(String(c.id)) ? 'checked' : '';
+                            const cocok = query && String(c.kode).toLowerCase().includes(query);
+                            const highlightClass = cocok ?
+                                'border-amber-400 bg-amber-50/70 ring-1 ring-amber-300' :
+                                'border-line bg-white';
 
-                        return `
+                            return `
                             <label data-kode="${esc(String(c.kode).toLowerCase())}"
                                    class="flex cursor-pointer items-center justify-between gap-2 rounded-lg border ${highlightClass} px-2.5 py-2 text-xs text-ink transition hover:border-brand/40 has-[:checked]:border-brand has-[:checked]:bg-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
                                 <span class="flex min-w-0 items-center gap-2">
@@ -797,10 +673,10 @@
                                     Tersedia
                                 </span>
                             </label>`;
-                    }).join('') :
-                    `<div class="col-span-2 rounded-lg bg-white px-3 py-2.5 text-xs text-muted">Tidak ada eksemplar tersedia.</div>`;
+                        }).join('') :
+                        `<div class="col-span-2 rounded-lg bg-white px-3 py-2.5 text-xs text-muted">Tidak ada eksemplar tersedia.</div>`;
 
-                return `
+                    return `
                     <div class="overflow-hidden rounded-xl border border-line bg-white" data-blok-buku="${bId}">
                         <div class="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2">
                             <div class="flex min-w-0 items-center gap-2">
@@ -823,282 +699,283 @@
                                    placeholder="Cari kode eksemplar di ${esc(b ? b.judul : 'buku')}..."
                                    class="h-8 w-full rounded-lg border border-line bg-surface/60 px-2.5 text-xs text-ink placeholder:text-muted focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/20">
                             ${query ? `
-                                                                    <span class="shrink-0 text-[10px] font-medium text-amber-700">${jumlahCocok} cocok</span>
-                                                                    <button type="button" data-reset-eks="${bId}" class="shrink-0 cursor-pointer text-[11px] font-medium text-muted hover:text-ink">
-                                                                        Reset
-                                                                    </button>
-                                                                ` : ''}
+                                                                                    <span class="shrink-0 text-[10px] font-medium text-amber-700">${jumlahCocok} cocok</span>
+                                                                                    <button type="button" data-reset-eks="${bId}" class="shrink-0 cursor-pointer text-[11px] font-medium text-muted hover:text-ink">
+                                                                                        Reset
+                                                                                    </button>
+                                                                                ` : ''}
                         </div>
 
                         <div data-list-eks="${bId}"
                              class="grid gap-2 overflow-y-auto p-2.5 sm:grid-cols-2"
                              style="max-height: 152px;">${rowsHtml}</div>
                     </div>`;
-            }).join('');
-        }
+                }).join('');
+            }
 
-        function buatHiddenInput() {
-            const bookIds = ($buku.val() || []).map(String);
-            hiddenItems.innerHTML = '';
+            function buatHiddenInput() {
+                const bookIds = ($buku.val() || []).map(String);
+                hiddenItems.innerHTML = '';
 
-            let idx = 0;
-            bookIds.forEach((bId) => {
-                const ids = copies
-                    .filter(c => String(c.book_id) === bId && terpilihCopyIds.has(String(c.id)))
-                    .map(c => c.id);
+                let idx = 0;
+                bookIds.forEach((bId) => {
+                    const ids = copies
+                        .filter(c => String(c.book_id) === bId && terpilihCopyIds.has(String(c.id)))
+                        .map(c => c.id);
 
-                if (ids.length === 0) return;
+                    if (ids.length === 0) return;
 
-                hiddenItems.insertAdjacentHTML('beforeend',
-                    `<input type="hidden" name="items[${idx}][book_id]" value="${bId}">`);
-                ids.forEach((id) => {
                     hiddenItems.insertAdjacentHTML('beforeend',
-                        `<input type="hidden" name="items[${idx}][copy_ids][]" value="${id}">`);
+                        `<input type="hidden" name="items[${idx}][book_id]" value="${bId}">`);
+                    ids.forEach((id) => {
+                        hiddenItems.insertAdjacentHTML('beforeend',
+                            `<input type="hidden" name="items[${idx}][copy_ids][]" value="${id}">`);
+                    });
+                    idx++;
                 });
-                idx++;
-            });
-        }
-
-        function pangkasKuota() {
-            const sisa = sisaKuota();
-            if (terpilihCopyIds.size <= sisa) return false;
-
-            const arr = [...terpilihCopyIds];
-            terpilihCopyIds = new Set(arr.slice(0, sisa));
-            wadahEks.querySelectorAll('[data-copy]').forEach((cb) => {
-                cb.checked = terpilihCopyIds.has(String(cb.value));
-            });
-            return true;
-        }
-
-        function perbarui() {
-            const sisa = sisaKuota();
-            const aktif = !!anggota && sisa > 0;
-            const bookIds = ($buku.val() || []).map(String);
-
-            catatan.classList.toggle('hidden', !!anggota);
-            $buku.prop('disabled', !aktif);
-            bersihkanBuku.disabled = !aktif;
-
-            if (pangkasKuota()) {
-                renderEksemplar();
             }
 
-            const total = terpilihCopyIds.size;
+            function pangkasKuota() {
+                const sisa = sisaKuota();
+                if (terpilihCopyIds.size <= sisa) return false;
 
-            wadahEks.querySelectorAll('[data-copy]').forEach((cb) => {
-                cb.disabled = !aktif || (!cb.checked && terpilihCopyIds.size >= sisa);
-            });
-
-            wadahEks.querySelectorAll('[data-cari-eks]').forEach((inp) => {
-                inp.disabled = !aktif;
-            });
-
-            wadahEks.querySelectorAll('[data-pilih-semua]').forEach((btn) => {
-                btn.disabled = !aktif || terpilihCopyIds.size >= sisa;
-                btn.classList.toggle('opacity-50', btn.disabled);
-                btn.classList.toggle('cursor-not-allowed', btn.disabled);
-            });
-
-            labelEks.textContent = `${total} dipilih`;
-
-            if (!anggota) {
-                ringkas.textContent = 'Pilih anggota terlebih dahulu.';
-            } else if (total > 0) {
-                ringkas.textContent =
-                    `Total ${total} eksemplar dari ${bookIds.length} judul. Sisa kuota setelah ini ${Math.max(0, sisa - total)} buku.`;
-            } else {
-                ringkas.textContent = `Belum ada eksemplar dipilih. Maksimal ${sisa} buku.`;
+                const arr = [...terpilihCopyIds];
+                terpilihCopyIds = new Set(arr.slice(0, sisa));
+                wadahEks.querySelectorAll('[data-copy]').forEach((cb) => {
+                    cb.checked = terpilihCopyIds.has(String(cb.value));
+                });
+                return true;
             }
 
-            buatHiddenInput();
-            rapikanFieldSelect2();
-        }
+            function perbarui() {
+                const sisa = sisaKuota();
+                const aktif = !!anggota && sisa > 0;
+                const bookIds = ($buku.val() || []).map(String);
 
-        // ---------- Event Listeners ----------
-        cari.addEventListener('input', () => {
-            cocokAnggota();
-            renderEksemplar();
-            perbarui();
-        });
+                catatan.classList.toggle('hidden', !!anggota);
+                $buku.prop('disabled', !aktif);
+                bersihkanBuku.disabled = !aktif;
 
-        $buku.on('change', () => {
-            const aktifIds = new Set(($buku.val() || []).map(String));
-            Object.keys(cariPerBuku).forEach((id) => {
-                if (!aktifIds.has(id)) delete cariPerBuku[id];
-            });
-            renderEksemplar();
-            perbarui();
-        });
-
-        bersihkanBuku.addEventListener('click', () => {
-            terpilihCopyIds.clear();
-            Object.keys(cariPerBuku).forEach((id) => delete cariPerBuku[id]);
-            $buku.val(null).trigger('change');
-        });
-
-        wadahEks.addEventListener('input', (e) => {
-            const inp = e.target.closest('[data-cari-eks]');
-            if (!inp) return;
-
-            const bId = String(inp.dataset.cariEks);
-            const caretPos = inp.selectionStart;
-            cariPerBuku[bId] = inp.value;
-
-            renderEksemplar();
-            perbarui();
-
-            const baru = wadahEks.querySelector(`[data-cari-eks="${bId}"]`);
-            if (baru) {
-                baru.focus();
-                if (typeof caretPos === 'number') {
-                    baru.setSelectionRange(caretPos, caretPos);
+                if (pangkasKuota()) {
+                    renderEksemplar();
                 }
-            }
 
-            const listEl = wadahEks.querySelector(`[data-list-eks="${bId}"]`);
-            if (listEl) listEl.scrollTop = 0;
-        });
+                const total = terpilihCopyIds.size;
 
-        wadahEks.addEventListener('change', (e) => {
-            const cb = e.target.closest('[data-copy]');
-            if (!cb) return;
+                wadahEks.querySelectorAll('[data-copy]').forEach((cb) => {
+                    cb.disabled = !aktif || (!cb.checked && terpilihCopyIds.size >= sisa);
+                });
 
-            if (cb.checked) {
-                if (terpilihCopyIds.size >= sisaKuota()) {
-                    cb.checked = false;
-                    return;
+                wadahEks.querySelectorAll('[data-cari-eks]').forEach((inp) => {
+                    inp.disabled = !aktif;
+                });
+
+                wadahEks.querySelectorAll('[data-pilih-semua]').forEach((btn) => {
+                    btn.disabled = !aktif || terpilihCopyIds.size >= sisa;
+                    btn.classList.toggle('opacity-50', btn.disabled);
+                    btn.classList.toggle('cursor-not-allowed', btn.disabled);
+                });
+
+                labelEks.textContent = `${total} dipilih`;
+
+                if (!anggota) {
+                    ringkas.textContent = 'Pilih anggota terlebih dahulu.';
+                } else if (total > 0) {
+                    ringkas.textContent =
+                        `Total ${total} eksemplar dari ${bookIds.length} judul. Sisa kuota setelah ini ${Math.max(0, sisa - total)} buku.`;
+                } else {
+                    ringkas.textContent = `Belum ada eksemplar dipilih. Maksimal ${sisa} buku.`;
                 }
-                terpilihCopyIds.add(String(cb.value));
-            } else {
-                terpilihCopyIds.delete(String(cb.value));
-            }
-            renderEksemplar();
-            perbarui();
-        });
 
-        wadahEks.addEventListener('click', (e) => {
-            const resetBtn = e.target.closest('[data-reset-eks]');
-            if (resetBtn) {
-                const bId = String(resetBtn.dataset.resetEks);
-                delete cariPerBuku[bId];
+                buatHiddenInput();
+                rapikanFieldSelect2();
+            }
+
+            // ---------- Event Listeners ----------
+            cari.addEventListener('input', () => {
+                cocokAnggota();
                 renderEksemplar();
                 perbarui();
-                return;
-            }
+            });
 
-            const btn = e.target.closest('[data-pilih-semua]');
-            if (!btn || btn.disabled) return;
-
-            const bId = String(btn.dataset.pilihSemua);
-            const checkboxes = [...wadahEks.querySelectorAll(`[data-copy][data-book="${bId}"]`)];
-            const semuaSudahCentang = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
-
-            if (semuaSudahCentang) {
-                checkboxes.forEach((cb) => {
-                    cb.checked = false;
-                    terpilihCopyIds.delete(String(cb.value));
+            $buku.on('change', () => {
+                const aktifIds = new Set(($buku.val() || []).map(String));
+                Object.keys(cariPerBuku).forEach((id) => {
+                    if (!aktifIds.has(id)) delete cariPerBuku[id];
                 });
-            } else {
-                let sisaLonggar = sisaKuota() - terpilihCopyIds.size;
-                checkboxes.forEach((cb) => {
-                    if (!cb.checked && sisaLonggar > 0) {
-                        cb.checked = true;
-                        terpilihCopyIds.add(String(cb.value));
-                        sisaLonggar--;
+                renderEksemplar();
+                perbarui();
+            });
+
+            bersihkanBuku.addEventListener('click', () => {
+                terpilihCopyIds.clear();
+                Object.keys(cariPerBuku).forEach((id) => delete cariPerBuku[id]);
+                $buku.val(null).trigger('change');
+            });
+
+            wadahEks.addEventListener('input', (e) => {
+                const inp = e.target.closest('[data-cari-eks]');
+                if (!inp) return;
+
+                const bId = String(inp.dataset.cariEks);
+                const caretPos = inp.selectionStart;
+                cariPerBuku[bId] = inp.value;
+
+                renderEksemplar();
+                perbarui();
+
+                const baru = wadahEks.querySelector(`[data-cari-eks="${bId}"]`);
+                if (baru) {
+                    baru.focus();
+                    if (typeof caretPos === 'number') {
+                        baru.setSelectionRange(caretPos, caretPos);
                     }
-                });
+                }
+
+                const listEl = wadahEks.querySelector(`[data-list-eks="${bId}"]`);
+                if (listEl) listEl.scrollTop = 0;
+            });
+
+            wadahEks.addEventListener('change', (e) => {
+                const cb = e.target.closest('[data-copy]');
+                if (!cb) return;
+
+                if (cb.checked) {
+                    if (terpilihCopyIds.size >= sisaKuota()) {
+                        cb.checked = false;
+                        return;
+                    }
+                    terpilihCopyIds.add(String(cb.value));
+                } else {
+                    terpilihCopyIds.delete(String(cb.value));
+                }
+                renderEksemplar();
+                perbarui();
+            });
+
+            wadahEks.addEventListener('click', (e) => {
+                const resetBtn = e.target.closest('[data-reset-eks]');
+                if (resetBtn) {
+                    const bId = String(resetBtn.dataset.resetEks);
+                    delete cariPerBuku[bId];
+                    renderEksemplar();
+                    perbarui();
+                    return;
+                }
+
+                const btn = e.target.closest('[data-pilih-semua]');
+                if (!btn || btn.disabled) return;
+
+                const bId = String(btn.dataset.pilihSemua);
+                const checkboxes = [...wadahEks.querySelectorAll(`[data-copy][data-book="${bId}"]`)];
+                const semuaSudahCentang = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+
+                if (semuaSudahCentang) {
+                    checkboxes.forEach((cb) => {
+                        cb.checked = false;
+                        terpilihCopyIds.delete(String(cb.value));
+                    });
+                } else {
+                    let sisaLonggar = sisaKuota() - terpilihCopyIds.size;
+                    checkboxes.forEach((cb) => {
+                        if (!cb.checked && sisaLonggar > 0) {
+                            cb.checked = true;
+                            terpilihCopyIds.add(String(cb.value));
+                            sisaLonggar--;
+                        }
+                    });
+                }
+
+                renderEksemplar();
+                perbarui();
+            });
+
+            // ---------- Lama peminjaman -> tanggal pengembalian ----------
+            const lama = document.getElementById('lama_pinjam');
+            const tglKembali = document.getElementById('tgl_kembali');
+
+            function hitungTanggal() {
+                const hari = parseInt(lama.value, 10);
+                if (!hari || hari < 1) {
+                    tglKembali.value = '';
+                    return;
+                }
+                const [y, m, d] = hariIni.split('-').map(Number);
+                const tgl = new Date(y, m - 1, d + hari);
+                tglKembali.value = `${tgl.getDate()} ${bulan[tgl.getMonth()]} ${tgl.getFullYear()}`;
             }
 
-            renderEksemplar();
-            perbarui();
-        });
+            lama.addEventListener('input', () => {
+                batasiAngka(lama, maksLama);
+                hitungTanggal();
+            });
+            lama.addEventListener('change', () => {
+                const hari = parseInt(lama.value, 10);
+                if (lama.value !== '' && hari < 1) lama.value = 1;
+                if (hari > maksLama) lama.value = maksLama;
+                hitungTanggal();
+            });
 
-        // ---------- Lama peminjaman -> tanggal pengembalian ----------
-        const lama = document.getElementById('lama_pinjam');
-        const tglKembali = document.getElementById('tgl_kembali');
+            // ---------- Dialog detail & perpanjang ----------
+            document.querySelectorAll('dialog').forEach((d) =>
+                d.addEventListener('click', (e) => {
+                    if (e.target === d) d.close();
+                }));
 
-        function hitungTanggal() {
-            const hari = parseInt(lama.value, 10);
-            if (!hari || hari < 1) {
-                tglKembali.value = '';
-                return;
+            const dlgPerpanjang = document.getElementById('dialog-perpanjang');
+            const formPerpanjang = dlgPerpanjang.querySelector('form');
+            const inputHari = document.getElementById('hari_perpanjang');
+            const infoBaru = document.getElementById('perpanjang-baru');
+            const maksPerpanjang = {{ (int) $aturan->maks_perpanjangan_hari }};
+            let batasLama = null;
+
+            function hitungBatasBaru() {
+                const hari = parseInt(inputHari.value, 10);
+                infoBaru.className = 'mt-3 rounded-xl bg-surface px-3 py-2 text-xs text-muted';
+
+                if (!hari || hari < 1) {
+                    infoBaru.textContent = 'Isi jumlah hari.';
+                    return;
+                }
+                const [y, m, d] = batasLama.split('-').map(Number);
+                const tgl = new Date(y, m - 1, d + hari);
+                infoBaru.textContent = `Batas kembali baru: ${tgl.getDate()} ${bulan[tgl.getMonth()]} ${tgl.getFullYear()}`;
             }
-            const [y, m, d] = hariIni.split('-').map(Number);
-            const tgl = new Date(y, m - 1, d + hari);
-            tglKembali.value = `${tgl.getDate()} ${bulan[tgl.getMonth()]} ${tgl.getFullYear()}`;
-        }
 
-        lama.addEventListener('input', () => {
-            batasiAngka(lama, maksLama);
-            hitungTanggal();
-        });
-        lama.addEventListener('change', () => {
-            const hari = parseInt(lama.value, 10);
-            if (lama.value !== '' && hari < 1) lama.value = 1;
-            if (hari > maksLama) lama.value = maksLama;
-            hitungTanggal();
-        });
-
-        // ---------- Dialog detail & perpanjang ----------
-        document.querySelectorAll('dialog').forEach((d) =>
-            d.addEventListener('click', (e) => {
-                if (e.target === d) d.close();
+            document.querySelectorAll('[data-perpanjang]').forEach((btn) => btn.addEventListener('click', () => {
+                formPerpanjang.action = btn.dataset.perpanjang;
+                document.getElementById('perpanjang-kode').textContent = btn.dataset.kode;
+                batasLama = btn.dataset.batas;
+                inputHari.value = '';
+                hitungBatasBaru();
+                dlgPerpanjang.showModal();
+                inputHari.focus();
             }));
 
-        const dlgPerpanjang = document.getElementById('dialog-perpanjang');
-        const formPerpanjang = dlgPerpanjang.querySelector('form');
-        const inputHari = document.getElementById('hari_perpanjang');
-        const infoBaru = document.getElementById('perpanjang-baru');
-        const maksPerpanjang = {{ (int) $aturan->maks_perpanjangan_hari }};
-        let batasLama = null;
+            inputHari.addEventListener('input', () => {
+                batasiAngka(inputHari, maksPerpanjang);
+                hitungBatasBaru();
+            });
 
-        function hitungBatasBaru() {
-            const hari = parseInt(inputHari.value, 10);
-            infoBaru.className = 'mt-3 rounded-xl bg-surface px-3 py-2 text-xs text-muted';
+            formPerpanjang.addEventListener('submit', (e) => {
+                if (!parseInt(inputHari.value, 10)) {
+                    e.preventDefault();
+                    infoBaru.textContent = 'Jumlah hari perpanjangan belum diisi.';
+                    infoBaru.className = 'mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700';
+                }
+            });
 
-            if (!hari || hari < 1) {
-                infoBaru.textContent = 'Isi jumlah hari.';
-                return;
+            // ---------- Inisialisasi ----------
+            cocokAnggota();
+            if (oldItems.length > 0) {
+                const oldBookIds = oldItems.map(i => String(i.book_id)).filter(Boolean);
+                terpilihCopyIds = new Set(oldItems.flatMap(i => (i.copy_ids || []).map(String)));
+                $buku.val(oldBookIds).trigger('change.select2');
+                renderEksemplar();
             }
-            const [y, m, d] = batasLama.split('-').map(Number);
-            const tgl = new Date(y, m - 1, d + hari);
-            infoBaru.textContent = `Batas kembali baru: ${tgl.getDate()} ${bulan[tgl.getMonth()]} ${tgl.getFullYear()}`;
-        }
-
-        document.querySelectorAll('[data-perpanjang]').forEach((btn) => btn.addEventListener('click', () => {
-            formPerpanjang.action = btn.dataset.perpanjang;
-            document.getElementById('perpanjang-kode').textContent = btn.dataset.kode;
-            batasLama = btn.dataset.batas;
-            inputHari.value = '';
-            hitungBatasBaru();
-            dlgPerpanjang.showModal();
-            inputHari.focus();
-        }));
-
-        inputHari.addEventListener('input', () => {
-            batasiAngka(inputHari, maksPerpanjang);
-            hitungBatasBaru();
-        });
-
-        formPerpanjang.addEventListener('submit', (e) => {
-            if (!parseInt(inputHari.value, 10)) {
-                e.preventDefault();
-                infoBaru.textContent = 'Jumlah hari perpanjangan belum diisi.';
-                infoBaru.className = 'mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700';
-            }
-        });
-
-        // ---------- Inisialisasi ----------
-        cocokAnggota();
-        if (oldItems.length > 0) {
-            const oldBookIds = oldItems.map(i => String(i.book_id)).filter(Boolean);
-            terpilihCopyIds = new Set(oldItems.flatMap(i => (i.copy_ids || []).map(String)));
-            $buku.val(oldBookIds).trigger('change.select2');
-            renderEksemplar();
-        }
-        perbarui();
-        hitungTanggal();
-        rapikanFieldSelect2();
-    </script>
+            perbarui();
+            hitungTanggal();
+            rapikanFieldSelect2();
+        </script>
+    @endpush
 @endsection

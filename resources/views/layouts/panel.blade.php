@@ -7,6 +7,7 @@
     <title>@yield('title', 'Dashboard') · Pustaka Digital</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 </head>
 
 <body>
@@ -162,6 +163,7 @@
             });
         });
     </script>
+    @stack('scripts')
 </body>
 
 </html>
