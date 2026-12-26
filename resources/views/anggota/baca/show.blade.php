@@ -263,6 +263,7 @@
                 n = Math.min(Math.max(1, n), total);
                 if (n === halaman && kanvas.width) return;
                 halaman = n;
+                if (document.fullscreenElement) $('pembaca').scrollTo({ top: 0 });
                 perbarui();
                 gambar();
                 simpan();

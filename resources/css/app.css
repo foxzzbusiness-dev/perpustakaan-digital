@@ -180,3 +180,23 @@
 .select2-container--default .dropdown-buku .select2-results__option--disabled {
     color: var(--color-muted);
 }
+
+/* Pembaca buku dalam mode layar penuh: isi bisa di-scroll dan tidak menempel ke tepi */
+#pembaca:fullscreen {
+    overflow-y: auto;
+    padding: 1rem;
+    background: var(--color-surface);
+}
+
+#pembaca:-webkit-full-screen {
+    overflow-y: auto;
+    padding: 1rem;
+    background: var(--color-surface);
+}
+
+/* Toolbar (nomor halaman, zoom) tetap terlihat saat scroll */
+#pembaca:fullscreen> :first-child {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
